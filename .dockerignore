@@ -1,0 +1,12 @@
+# Never copy host installs/build output into the image — the deps stage installs
+# node_modules itself (nested per install-strategy), and stale host copies both
+# bloat the image and mask missing-dependency bugs (e.g. apps/site-shell/node_modules
+# hiding that the builder stage didn't copy the nested workspace deps).
+**/node_modules
+**/.next
+**/.next-server
+**/.next-static
+**/out
+.git
+.DS_Store
+*.log

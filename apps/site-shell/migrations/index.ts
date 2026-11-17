@@ -1,0 +1,27 @@
+import * as migration_20260702_235434_initial from './20260702_235434_initial';
+import * as migration_20260706_011044_mcp from './20260706_011044_mcp';
+import * as migration_20261030_023959_add_reset_password_requested_at from './20261030_023959_add_reset_password_requested_at';
+import * as migration_20261117_180000_post_dates_noon_utc from './20261117_180000_post_dates_noon_utc';
+
+export const migrations = [
+  {
+    up: migration_20260702_235434_initial.up,
+    down: migration_20260702_235434_initial.down,
+    name: '20260702_235434_initial',
+  },
+  {
+    up: migration_20260706_011044_mcp.up,
+    down: migration_20260706_011044_mcp.down,
+    name: '20260706_011044_mcp',
+  },
+  {
+    up: migration_20261030_023959_add_reset_password_requested_at.up,
+    down: migration_20261030_023959_add_reset_password_requested_at.down,
+    name: '20261030_023959_add_reset_password_requested_at'
+  },
+  {
+    up: migration_20261117_180000_post_dates_noon_utc.up,
+    down: migration_20261117_180000_post_dates_noon_utc.down,
+    name: '20261117_180000_post_dates_noon_utc',
+  },
+];

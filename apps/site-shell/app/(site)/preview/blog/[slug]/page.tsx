@@ -1,0 +1,51 @@
+/**
+ * Draft preview for a blog post (FR-016) — the target of the CMS Live Preview
+ * iframe and Preview button (`collections/preview.ts`).
+ *
+ * Server-only by construction: `scripts/build-static.ts` stashes this whole
+ * `preview/` subtree before the static export runs, so drafts can never reach
+ * `out/` and `force-dynamic` never collides with `output: 'export'`. It exists
+ * as its own route rather than a `?preview=1` flag on `/blog/[slug]` because
+ * reading search params is dynamic API usage, which would either break the
+ * export or 500 the published route on the editing server.
+ *
+ * `force-dynamic` is what makes it a *preview*: every request re-reads the
+ * latest draft instead of serving a cached render of an older one.
+ */
+
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getCmsPostPage } from '@/lib/cms/view-models';
+import { BlogPostArticle } from '@/components/blog-post/BlogPostArticle';
+import { PreviewBridge } from '@/components/preview';
+
+export const dynamic = 'force-dynamic';
+
+interface PreviewParams {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PreviewParams): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getCmsPostPage(slug, true);
+  return {
+    title: post ? `Preview · ${post.title}` : 'Preview · Post Not Found',
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function BlogPostPreviewPage({ params }: PreviewParams) {
+  const { slug } = await params;
+  const post = await getCmsPostPage(slug, true);
+
+  if (!post) {
+    notFound();
+  }
+
+  return (
+    <>
+      <PreviewBridge />
+      <BlogPostArticle post={post} preview />
+    </>
+  );
+}

@@ -1,0 +1,85 @@
+# Homelab stack for the Payload CMS (spec 012).
+# Runs the Next.js + Payload app as the editing server alongside Postgres.
+# The public STATIC build is produced by `npm run build:static` (not this stack)
+# and handed to AWS Amplify via scripts/deploy-static.ts.
+#
+# Usage:
+#   cp ../apps/site-shell/.env.example .env   # then fill in secrets
+#   docker compose -f deploy/docker-compose.yml up -d
+#   # admin: http://localhost:3000/admin  (front only via homelab reverse proxy — see README)
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-payload}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-payload}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Not published to the host by default — only the app service reaches it.
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-payload} -d ${POSTGRES_DB:-payload}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Payload reads DATABASE_URI; compose it from the postgres service.
+      DATABASE_URI: postgres://${POSTGRES_USER:-payload}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-payload}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      PAYLOAD_PUBLIC_SERVER_URL: ${PAYLOAD_PUBLIC_SERVER_URL:-http://localhost:3000}
+      # OIDC (Authentik) — see .env.example
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      # Static publish → AWS Amplify. These must be present in the app process:
+      # the Payload afterChange hook spawns build:static then deploy-static.
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AMPLIFY_APP_ID: ${AMPLIFY_APP_ID:-}
+      AMPLIFY_BRANCH_NAME: ${AMPLIFY_BRANCH_NAME:-main}
+      DEPLOY_S3_BUCKET: ${DEPLOY_S3_BUCKET:-}
+      # Social (optional, decoupled)
+      N8N_PUBLISH_WEBHOOK_URL: ${N8N_PUBLISH_WEBHOOK_URL:-}
+      # Payload's upload staticDir. MUST equal the `media` volume mount below —
+      # that same directory is what Next serves `/media/*` from. Stated here
+      # rather than inferred in collections/Media.ts, because a path derived from
+      # the module's location resolves into the build output once the server is
+      # bundled, and uploads then land on the container's writable layer (404 on
+      # the site, lost on redeploy).
+      PAYLOAD_MEDIA_DIR: /app/apps/site-shell/public/media
+    ports:
+      # Bind to loopback only; expose publicly *just* via the homelab reverse proxy
+      # with Authentik forward-auth in front of /admin and /api (see README).
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      # Healthy = the app SERVES CONTENT, not merely that it is listening. Must
+      # assert res.ok (fetch resolves for a 500 too) on routes that actually hit
+      # Postgres — /admin renders 200 even with no schema at all, so it cannot
+      # distinguish a working app from one 500ing on `relation "posts" does not
+      # exist`. Kept in sync with the Hola package's compose.yaml.
+      test: ["CMD", "node", "-e", "const b='http://127.0.0.1:3000';const c=async p=>{const r=await fetch(b+p,{redirect:'manual'});if(!r.ok)throw new Error(p+' -> '+r.status)};Promise.all([c('/api/posts?limit=1&depth=0'),c('/')]).then(()=>process.exit(0)).catch(e=>{console.error(e.message);process.exit(1)})"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    volumes:
+      # Media uploads live on homelab disk and are bundled into the static export.
+      # Keep this path in lockstep with PAYLOAD_MEDIA_DIR above.
+      - media:/app/apps/site-shell/public/media
+
+volumes:
+  pgdata:
+  media:

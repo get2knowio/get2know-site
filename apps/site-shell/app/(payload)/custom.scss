@@ -1,0 +1,516 @@
+// get2know admin theme.
+//
+// Payload loads this file into the root of the admin (imported by
+// ./layout.tsx). Everything here goes through Payload's documented theming
+// surface: the colour, font and radius CSS variables its own styles are built
+// on (https://payloadcms.com/docs/admin/customizing-css). Payload's defaults
+// live in `@layer payload-default`; ours sit in `@layer payload`, which is
+// declared after it, so they win without !important or specificity games.
+//
+// Palette, from the public site's design tokens (app/globals.css) but tuned
+// for a work surface instead of a showcase:
+//   ink      #23293B  text in light mode; the site's ink, slightly cooler
+//   paper    #FFFFFF / #F5F6F9  editing surfaces stay neutral and quiet
+//   moonlit  #111522  dark-mode ground; the site's "Moonlit Workshop" navy
+//   teal     #2B7D7D  actions and focus (Payload's "success" scale)
+//   brass    #A6831A  "not published yet" (Payload's "warning" scale)
+//   red      #B13A36  errors and destructive actions
+//
+// One base ramp serves both themes: Payload maps --theme-elevation-N onto
+// --color-base-N in light mode and onto the mirrored step in dark mode, so the
+// light end is paper and the dark end is the moonlit navy.
+
+@layer payload {
+  :root {
+    // ── Type ────────────────────────────────────────────────────────────
+    // next/font variables are set on <html> by layout.tsx.
+    --font-body: var(--font-g2k-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-serif: var(--font-g2k-serif), Georgia, 'Times New Roman', serif;
+
+    // ── Shape ───────────────────────────────────────────────────────────
+    // A touch rounder than Payload's 3/4/8px, nearer the site's radii.
+    --style-radius-s: 4px;
+    --style-radius-m: 6px;
+    --style-radius-l: 10px;
+
+    // ── Base ramp: paper → ink → moonlit navy ───────────────────────────
+    --color-base-0: #ffffff;
+    --color-base-50: #f5f6f9;
+    --color-base-100: #eceef3;
+    --color-base-150: #e0e3ea;
+    --color-base-200: #d2d6df;
+    --color-base-250: #c3c8d3;
+    --color-base-300: #b3b9c6;
+    --color-base-350: #a3aaba;
+    --color-base-400: #949bac;
+    --color-base-450: #858c9e;
+    --color-base-500: #767d90;
+    --color-base-550: #676e82;
+    --color-base-600: #585f74;
+    --color-base-650: #4a5166;
+    --color-base-700: #3d4358;
+    --color-base-750: #30364a;
+    --color-base-800: #23293b;
+    --color-base-850: #1a1f2e;
+    --color-base-900: #111522;
+    --color-base-950: #0a0d16;
+    --color-base-1000: #05070c;
+
+    // ── Teal: actions, focus, selection ─────────────────────────────────
+    --color-success-50: #eef7f6;
+    --color-success-100: #dcefee;
+    --color-success-150: #c4e5e3;
+    --color-success-200: #a9d9d6;
+    --color-success-250: #8dcbc8;
+    --color-success-300: #71bcb9;
+    --color-success-350: #57adaa;
+    --color-success-400: #429d9a;
+    --color-success-450: #348d8a;
+    --color-success-500: #2b7d7d;
+    --color-success-550: #256f6f;
+    --color-success-600: #206262;
+    --color-success-650: #1c5656;
+    --color-success-700: #194b4b;
+    --color-success-750: #164141;
+    --color-success-800: #133838;
+    --color-success-850: #112f2f;
+    --color-success-900: #0f2626;
+    --color-success-950: #0c1d1d;
+
+    // ── Brass: drafts and unpublished changes ───────────────────────────
+    --color-warning-50: #fbf6e6;
+    --color-warning-100: #f7edcb;
+    --color-warning-150: #f2e1a8;
+    --color-warning-200: #ecd483;
+    --color-warning-250: #e5c760;
+    --color-warning-300: #ddba43;
+    --color-warning-350: #d3ad2e;
+    --color-warning-400: #c6a024;
+    --color-warning-450: #b8921e;
+    --color-warning-500: #a6831a;
+    --color-warning-550: #937417;
+    --color-warning-600: #806514;
+    --color-warning-650: #6e5712;
+    --color-warning-700: #5d4910;
+    --color-warning-750: #4d3d0e;
+    --color-warning-800: #3f320c;
+    --color-warning-850: #32280a;
+    --color-warning-900: #261e08;
+    --color-warning-950: #1b1606;
+
+    // ── Red: errors ─────────────────────────────────────────────────────
+    --color-error-50: #fcefee;
+    --color-error-100: #f9dedc;
+    --color-error-150: #f4c6c3;
+    --color-error-200: #eeaca8;
+    --color-error-250: #e7918c;
+    --color-error-300: #df7771;
+    --color-error-350: #d65f59;
+    --color-error-400: #cc4d47;
+    --color-error-450: #c2433e;
+    --color-error-500: #b13a36;
+    --color-error-550: #9c322f;
+    --color-error-600: #872b29;
+    --color-error-650: #742523;
+    --color-error-700: #62201e;
+    --color-error-750: #521b1a;
+    --color-error-800: #441716;
+    --color-error-850: #371312;
+    --color-error-900: #2a0f0e;
+    --color-error-950: #1e0b0a;
+
+    // Our own tokens for the dashboard components below.
+    --g2k-action: var(--theme-success-500);
+    --g2k-action-hover: var(--theme-success-600);
+    --g2k-on-action: #ffffff;
+    --g2k-brass-ink: var(--theme-warning-700);
+    --g2k-brass-wash: var(--theme-warning-100);
+  }
+
+  // Dark mode: the site's moonlit workshop. Text is the site's warm off-white
+  // rather than pure white, which is easier on the eyes over long drafts.
+  html[data-theme='dark'] {
+    --theme-elevation-900: #e8e2d8;
+    --theme-elevation-950: #f0ebe3;
+    --theme-elevation-1000: #f0ebe3;
+
+    --g2k-action: #3a9d9a;
+    --g2k-action-hover: #4fb3af;
+    --g2k-on-action: #0c1d1d;
+    --g2k-brass-ink: #e5c760;
+    --g2k-brass-wash: rgba(198, 160, 36, 0.16);
+  }
+
+  // Primary buttons (Publish, Save, Create new) in the action teal instead of
+  // near-black/near-white. Payload's Button exposes these custom properties
+  // for exactly this; disabled buttons keep Payload's own treatment.
+  .btn--style-primary:not(.btn--disabled) {
+    --bg-color: var(--g2k-action);
+    --hover-bg: var(--g2k-action-hover);
+    --color: var(--g2k-on-action);
+    --hover-color: var(--g2k-on-action);
+  }
+
+  // Field help text. This admin leans on descriptions to explain what each
+  // field does on the site, so they need to be readable: Payload's default
+  // (elevation-400) is under 3:1 on white.
+  .field-description {
+    color: var(--theme-elevation-600);
+  }
+
+  // ── Graphics ──────────────────────────────────────────────────────────
+  .g2k-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .g2k-logo__wordmark {
+    font-family: var(--font-g2k-brand), var(--font-body);
+    font-size: 3rem;
+    line-height: 1;
+    color: var(--theme-text);
+  }
+
+  .g2k-logo__line {
+    font-size: 1rem;
+    color: var(--theme-elevation-600);
+  }
+
+  .g2k-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 1.5rem;
+    max-height: 1.5rem;
+  }
+
+  .g2k-icon__chip {
+    fill: var(--theme-warning-400);
+  }
+
+  .g2k-icon__glyph {
+    fill: var(--color-base-900);
+    font-family: var(--font-g2k-brand), var(--font-body);
+    font-size: 17px;
+  }
+
+  // ── Dashboard: desk header ────────────────────────────────────────────
+  .g2k-desk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: calc(var(--base) * 1.2);
+    padding: calc(var(--base) * 1.6) 0 calc(var(--base) * 1.4);
+    margin-bottom: calc(var(--base) * 1.2);
+    border-bottom: 1px solid var(--theme-elevation-100);
+  }
+
+  .g2k-desk__intro {
+    flex: 1 1 28rem;
+    max-width: 42rem;
+  }
+
+  .g2k-desk__hello {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-g2k-brand), var(--font-body);
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .g2k-desk__lede {
+    margin: 0;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--theme-elevation-800);
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--g2k-action);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .g2k-desk__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .g2k-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: var(--style-radius-m);
+    color: var(--theme-text);
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+
+    &:hover {
+      border-color: var(--theme-elevation-400);
+      background: var(--theme-elevation-50);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--g2k-action);
+      outline-offset: 2px;
+    }
+  }
+
+  .g2k-action--primary {
+    border-color: var(--g2k-action);
+    background: var(--g2k-action);
+    color: var(--g2k-on-action);
+
+    &:hover {
+      border-color: var(--g2k-action-hover);
+      background: var(--g2k-action-hover);
+    }
+  }
+
+  // Pipeline status line under the greeting.
+  .g2k-site-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--theme-elevation-600);
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: var(--theme-elevation-300);
+    }
+  }
+
+  .g2k-site-status--good::before {
+    background: var(--g2k-action);
+  }
+
+  .g2k-site-status--busy::before {
+    background: var(--theme-warning-400);
+  }
+
+  .g2k-site-status--bad {
+    color: var(--theme-error-600);
+
+    &::before {
+      background: var(--theme-error-500);
+    }
+  }
+
+  // ── Dashboard: state tags (shared by pending panel + recent lists) ────
+  .g2k-state {
+    flex: none;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .g2k-state--live {
+    color: var(--theme-elevation-600);
+    background: var(--theme-elevation-50);
+  }
+
+  .g2k-state--changed,
+  .g2k-state--new {
+    color: var(--g2k-brass-ink);
+    background: var(--g2k-brass-wash);
+  }
+
+  // ── Dashboard: waiting-to-publish panel ───────────────────────────────
+  .g2k-pending {
+    margin: 0 0 calc(var(--base) * 1.6);
+    padding: calc(var(--base) * 0.9) calc(var(--base) * 1);
+    border: 1px solid var(--theme-elevation-150);
+    border-left: 3px solid var(--theme-warning-400);
+    border-radius: var(--style-radius-m);
+  }
+
+  .g2k-pending--clear {
+    padding: 0;
+    border: 0;
+    font-size: 1rem;
+    color: var(--theme-elevation-600);
+  }
+
+  .g2k-pending__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .g2k-pending__title {
+    margin: 0 0 0.25rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .g2k-pending__hint {
+    max-width: 38rem;
+    margin: 0;
+    color: var(--theme-elevation-600);
+  }
+
+  .g2k-pending__error {
+    margin: 0.75rem 0 0;
+    color: var(--theme-error-500);
+  }
+
+  .g2k-pending__list {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0.625rem 0;
+      border-top: 1px solid var(--theme-elevation-100);
+    }
+
+    input[type='checkbox'] {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+      accent-color: var(--g2k-action);
+    }
+  }
+
+  .g2k-pending__nocheck {
+    display: inline-block;
+    width: 1rem;
+  }
+
+  .g2k-pending__doc {
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .g2k-pending__meta {
+    margin-left: auto;
+    color: var(--theme-elevation-500);
+  }
+
+  .g2k-pending__footer {
+    margin-top: 0.75rem;
+  }
+
+  // ── Dashboard: recent posts / projects ────────────────────────────────
+  .g2k-recent {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: calc(var(--base) * 1.6);
+    margin-bottom: calc(var(--base) * 2);
+  }
+
+  .g2k-recent__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--theme-elevation-150);
+
+    h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--theme-elevation-600);
+    }
+  }
+
+  .g2k-recent__empty {
+    margin: 0.75rem 0 0;
+    color: var(--theme-elevation-600);
+  }
+
+  .g2k-recent__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'title state'
+        'meta state';
+      column-gap: 1rem;
+      align-items: center;
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--theme-elevation-100);
+    }
+
+    .g2k-state {
+      grid-area: state;
+    }
+  }
+
+  .g2k-recent__title {
+    grid-area: title;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .g2k-recent__meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.125rem;
+    color: var(--theme-elevation-500);
+  }
+
+  .g2k-recent__sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .g2k-action {
+      transition: none;
+    }
+  }
+}

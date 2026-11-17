@@ -1,0 +1,84 @@
+name: CI
+
+# Two jobs:
+#   check — lint, typecheck, unit tests. The real gate.
+#   build — the same server build deploy/Dockerfile performs, so a change that
+#           would break the CMS image fails here first instead of in the
+#           release workflow.
+#
+# No database is needed. `generateStaticParams` short-circuits unless
+# STATIC_EXPORT=1, so the server build never reads content — only `build:static`
+# does. deploy/Dockerfile builds with no Postgres for exactly this reason.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to the same PR supersedes the previous run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # From .nvmrc (22) so CI cannot drift from deploy/Dockerfile the way
+          # the old hardcoded `node-version: '16'` did.
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck -w apps/site-shell
+
+      - name: Unit tests
+        run: npm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate Payload import map
+        # deploy/Dockerfile regenerates this before building because the
+        # checked-in copy may be stale; mirror that so CI fails the same way
+        # the image would.
+        run: npm run -w apps/site-shell generate:importmap
+
+      - name: Build
+        run: npm run build
+
+# Not covered here, deliberately:
+#   - Playwright (apps/site-shell/playwright.config.ts) needs browsers and a
+#     running server on top of the database. Worth a separate scheduled or
+#     label-triggered workflow rather than blocking every PR.
+#   - The static export (`build:static`) and Amplify deploy stay with the
+#     publish pipeline; see .github/workflows/publish-cms-image.yml for the
+#     CMS image and scripts/deploy-static.ts for the site.

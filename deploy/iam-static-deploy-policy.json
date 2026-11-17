@@ -1,0 +1,69 @@
+{
+  "_comment": [
+    "Inline IAM policy for the static publish user (spec 012). Attached to the",
+    "dedicated IAM user `get2know-static-deploy` as an inline policy of the same",
+    "name; its access key pair is AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY on",
+    "the CMS deployment.",
+    "",
+    "Apply with (strip this _comment first — IAM rejects unknown top-level keys):",
+    "  aws iam put-user-policy --user-name get2know-static-deploy \\",
+    "    --policy-name get2know-static-deploy --policy-document file://<stripped>",
+    "",
+    "This file was reconciled against the LIVE policy on 2026-08-31. It had",
+    "drifted: the live policy already carried GetJob/GetBranch/GetApp and the",
+    "three S3 object actions plus ListBucket, while this file claimed only three",
+    "calls total. Keep it in sync — a policy file that describes an intent nobody",
+    "applied is how the invalid redirect rule went unnoticed for months.",
+    "",
+    "The calls scripts/deploy-static.ts actually makes:",
+    "  s3:PutObject              mirror out/ to the ingest bucket",
+    "  amplify:CreateDeployment  register the fileMap, get presigned PUT URLs",
+    "  amplify:UpdateApp         push deploy/amplify-redirects.json, including the",
+    "                            per-page trailing-slash 301s (Amplify cannot",
+    "                            express those as one wildcard rule)",
+    "  amplify:StartDeployment   trigger the atomic CDN swap",
+    "The per-file uploads use presigned URLs and need no IAM permissions. The",
+    "remaining grants are headroom the live policy already had.",
+    "",
+    "Scoped to one bucket and one app on purpose: this key must not be able to",
+    "touch the WEB_COMPUTE app (get2know.io) or any other Amplify app. NOTE that",
+    "UpdateApp acts on the APP resource itself — `apps/<id>`, with no trailing",
+    "segment — which `apps/<id>/*` does NOT match, hence its own statement.",
+    "",
+    "Concrete ids are inlined because this repo is PRIVATE. If it is ever made",
+    "public, replace them with placeholders first."
+  ],
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AmplifyManualDeploy",
+      "Effect": "Allow",
+      "Action": [
+        "amplify:CreateDeployment",
+        "amplify:StartDeployment",
+        "amplify:GetJob",
+        "amplify:GetBranch",
+        "amplify:GetApp"
+      ],
+      "Resource": "arn:aws:amplify:us-east-1:<AWS_ACCOUNT_ID>:apps/<AMPLIFY_APP_ID>/*"
+    },
+    {
+      "Sid": "SyncRedirectRulesOnStaticApp",
+      "Effect": "Allow",
+      "Action": "amplify:UpdateApp",
+      "Resource": "arn:aws:amplify:us-east-1:<AWS_ACCOUNT_ID>:apps/<AMPLIFY_APP_ID>"
+    },
+    {
+      "Sid": "S3IngestList",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<DEPLOY_S3_BUCKET>"
+    },
+    {
+      "Sid": "S3IngestObjects",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<DEPLOY_S3_BUCKET>/*"
+    }
+  ]
+}

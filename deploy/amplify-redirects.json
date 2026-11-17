@@ -1,0 +1,33 @@
+[
+  {
+    "_comment": "Amplify rewrites/redirects for the STATIC export (spec 012). The static build drops Next middleware, so URL normalization that used to run at the edge is reproduced here. This file is the SOURCE OF TRUTH: scripts/deploy-static.ts reads it on every publish, expands the _generated slot, and pushes the result with amplify:UpdateApp. Do NOT hand-edit the rules in the Amplify console — the next publish overwrites them. Order matters: Amplify evaluates top-to-bottom and stops at the first match. Entries carrying only a _comment are documentation and are stripped before the call."
+  },
+  {
+    "_comment": "Apex root -> www (301). The bare form is listed separately from the wildcard rule below because `https://get2know.io/<*>` was observed NOT to match the apex on the live domain (2026-11-17: every apex path returned 200 while lower rules still fired). Amplify's documented apex->www setup pairs a bare rule with a wildcard rule. Keep both, bare first.",
+    "source": "https://get2know.io",
+    "target": "https://www.get2know.io",
+    "status": "301"
+  },
+  {
+    "_comment": "Apex -> www canonical host (301). www is canonical (matching the pre-migration live behavior, where the apex 302'd to www) and is what lib/seo/config.ts emits in canonical tags, the sitemap and rss. This rule only fires once the custom domain is attached to the app — it cannot be exercised on the *.amplifyapp.com default domain.",
+    "source": "https://get2know.io/<*>",
+    "target": "https://www.get2know.io/<*>",
+    "status": "301"
+  },
+  {
+    "_comment": "Static asset passthrough: never rewrite real files (hashed JS/CSS/images, media, sitemap, robots). 200 rewrite to self so the catch-all below cannot swallow them. NOTE the regex is matched against the path WITHOUT its leading slash — that is why the pattern has no leading `/`. Verified: /media/*.jpg, /images/**.png, /_next/static/** all serve 200.",
+    "source": "</^[^.]+\\.(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|xml|webp|avif)$/>",
+    "target": "/<*>",
+    "status": "200"
+  },
+  {
+    "_comment": "SLOT — deploy-static.ts replaces this entry with one `/<path>/ -> /<path>` 301 per exported page, so trailing-slash URLs keep working as they did under the old Next middleware. It MUST be generated per page: a generic rule is not expressible on Amplify. `/<*>/` is rejected outright (BadRequestException: 'The wildcard pattern in custom rules expression is invalid when followed by a \"/\"'), and a regex source such as `</^(.*)\\/$/>` is accepted but does not substitute its capture group into the target, so it cannot strip the slash. Both were tried against the live app on 2026-08-31.",
+    "_generated": "trailing-slash"
+  },
+  {
+    "_comment": "Multi-page static site (NOT a SPA): unmatched routes must return a real 404. Status MUST be 404-200, which despite the name serves the target body with a TRUE 404 status — verified. The alternatives are both wrong: status '404' performs a 302 to /404.html which then returns 200 (a soft-404 that crawlers index as real content), and omitting this rule entirely yields a 404 status with an EMPTY body.",
+    "source": "/<*>",
+    "target": "/404.html",
+    "status": "404-200"
+  }
+]

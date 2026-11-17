@@ -1,0 +1,85 @@
+{
+  "name": "get2know Payload CMS (Next.js + Postgres)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/site",
+  "shutdownAction": "stopCompose",
+
+  // Bind mounts live in docker-compose.yml, not in a `mounts` array here — the
+  // spec applies `mounts` to image/Dockerfile configs, and a Compose service
+  // takes its volumes from the Compose file. Besides this repo at
+  // /workspaces/site, the app service mounts a peer checkout of
+  // pofallon/hola-apps (the Hola package that pins the published CMS image) at
+  // /workspaces/hola-apps — see the volumes in docker-compose.yml.
+
+  // Feature set mirrors the get2knowio/devcontainer-templates house baseline
+  // (`node-agentic`), minus docker-in-docker: this repo runs under compose and
+  // talks to the HOST daemon instead (see docker-compose.yml socket mount).
+  // Node 22 comes from the app image (Payload 3.85 supports Node 20/22, not 26).
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/aws-cli:1": {},
+    // Docker CLI + buildx wired to the HOST daemon (via the socket mounted in
+    // docker-compose.yml). Used to build/push the Hola CMS runtime image.
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": false,
+      "installDockerBuildx": true
+    },
+    "ghcr.io/eitsupi/devcontainer-features/jq-likes:2": {},
+    // install/omit: claudeCode, geminiCli, codex, copilot, openCode, codeRabbit, beads, specifyCli
+    "ghcr.io/get2knowio/devcontainer-features/ai-clis:2": {},
+    // install/omit: bat, ripgrep, fd, fzf, eza, zoxide, neovim, tmux, lazygit, astGrep, jujutsu, zellij, starship
+    "ghcr.io/get2knowio/devcontainer-features/modern-cli-tools:2": {},
+    // install/omit: typescript, bundlers, linters, watchers, bun
+    // `typescript` is omitted on purpose: the workspace pins typescript 5.9.3,
+    // and a global tsc on PATH would mask version drift in `npm run typecheck`.
+    "ghcr.io/get2knowio/devcontainer-features/node-dev-tools:2": {
+      "omit": "typescript"
+    },
+    // install/omit: act, actionlint
+    "ghcr.io/get2knowio/devcontainer-features/github-actions-tools:2": {}
+  },
+
+  // Ports exposed by the running app + datastore.
+  "forwardPorts": [3000, 5432],
+  "portsAttributes": {
+    "3000": {
+      "label": "Next.js site + Payload admin (/admin, /api)",
+      "onAutoForward": "notify"
+    },
+    "5432": {
+      "label": "PostgreSQL (Payload datastore)",
+      "onAutoForward": "silent"
+    }
+  },
+
+  // Installs deps (install-strategy=nested, see .npmrc), the oras OCI client
+  // used to publish Hola app packages, and Playwright's chromium browser.
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright",
+        "unifiedjs.vscode-mdx",
+        "ms-azuretools.vscode-docker",
+        "github.vscode-github-actions",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "typescript.tsdk": "apps/site-shell/node_modules/typescript/lib"
+      }
+    }
+  },
+
+  "remoteUser": "node"
+}

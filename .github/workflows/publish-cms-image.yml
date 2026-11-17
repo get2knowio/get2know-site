@@ -1,0 +1,92 @@
+name: Publish CMS image
+
+# Builds the get2know.io CMS *runtime image* (deploy/Dockerfile: Payload admin +
+# API + site server build) and pushes it to GHCR. Modeled on get2knowio/hangar's
+# release.yml — this repo owns the IMAGE only; the Hola app package (compose.yaml
+# + manifest.json) and catalog live in pofallon/hola-apps, which pins this image
+# by tag@sha256 digest (edited there by hand, as hangar does in try-hola/apps).
+#
+# The public static site is unaffected (built separately -> Amplify).
+#
+# Trigger by pushing a `cms-v<version>` tag (prefixed because this is a monorepo —
+# a bare `v*` tag would be ambiguous), or run manually with an explicit version.
+# After it runs, copy the printed tag@digest into hola-apps compose.yaml.
+on:
+  push:
+    tags: ['cms-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Image version (e.g. 0.1.0). Must match manifest.json in hola-apps.'
+        required: true
+        type: string
+
+concurrency:
+  group: publish-cms-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build & publish image (GHCR)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive image tags & labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # metadata-action lowercases the namespace for us.
+          images: ghcr.io/${{ github.repository_owner }}/hola-get2know-cms-web
+          tags: |
+            # cms-v0.1.0 -> 0.1.0, 0.1, 0  (semver ladder, tag pushes only)
+            type=match,pattern=cms-v(\d+\.\d+\.\d+),group=1,enable=${{ github.event_name != 'workflow_dispatch' }}
+            type=match,pattern=cms-v(\d+\.\d+)\.\d+,group=1,enable=${{ github.event_name != 'workflow_dispatch' }}
+            type=match,pattern=cms-v(\d+)\.\d+\.\d+,group=1,enable=${{ github.event_name != 'workflow_dispatch' }}
+            # Manual runs: the version input.
+            type=raw,value=${{ github.event.inputs.version }},enable=${{ github.event_name == 'workflow_dispatch' }}
+            # Always: a commit-sha tag for traceability. `latest` only for real releases.
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.event_name != 'workflow_dispatch' && !contains(github.ref_name, '-') }}
+
+      - name: Build & push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Pin instructions (job summary)
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hola-get2know-cms-web"
+          PINNED="${IMAGE}@${{ steps.build.outputs.digest }}"
+          {
+            echo "### CMS image published"
+            echo ""
+            echo "Pin this in **pofallon/hola-apps** \`src/get2know-cms/src/compose.yaml\` (the \`web\` service):"
+            echo ""
+            echo "\`\`\`yaml"
+            echo "    image: ${PINNED}"
+            echo "\`\`\`"
+            echo ""
+            echo "Then \`node scripts/generate-catalog.mjs\` + \`./scripts/publish-packages.sh\` + commit."
+          } >> "$GITHUB_STEP_SUMMARY"

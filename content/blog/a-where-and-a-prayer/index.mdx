@@ -1,0 +1,164 @@
+---
+title: 'A WHERE and a Prayer'
+date: 2026-06-17
+description: 'Most multi-tenant apps keep their tenants apart with a WHERE clause and good intentions. Here is how a single-table design let me hand that job to AWS instead.'
+---
+
+I’ve spent the last thirty years building software, and if that time teaches you anything, it’s that human vigilance is a terrible security model. I’m currently building a new side project, and while the exact domain doesn't matter for this post, the data profile does: it holds highly sensitive personal data. The kind of data that belongs to one person and must never, under any circumstances, be visible to another.
+
+Building this forced me back to a fundamental question that every multi-tenant system has to answer eventually, and that most teams answer with a shrug: what actually stops one tenant from reading another tenant's data?
+
+Look at your own production systems for a second. In most apps, the real answer is a WHERE clause and good intentions. Every query carries a tenant_id = ? filter. The entire wall between customers is the assumption that every single one of those filters is present, correct, and never bypassed. Forever. On every commit. By every developer who ever touches the codebase.
+
+That’s tenant isolation by a WHERE and a prayer. Even as a solo developer on a passion project, I’ve seen enough production failures over the decades to know that the prayer isn't good enough.
+
+## The Problem with the WHERE Clause
+
+There’s nothing wrong with scoping queries in application code. You should do it. The problem is where the security boundary lives: it lives in your execution context, which means it inherits every weakness your code has.
+
+- One forgotten filter on a new endpoint.
+- One OR that widens a clause more than you intended.
+- One raw query that slips past a query builder during a late-night crunch.
+- One refactor that moves a function away from its original context.
+
+Any single one of those, anywhere in the codebase, and the wall between two tenants quietly disappears—usually without an error, usually without a test failing, and often without anyone noticing until it’s a headline.
+
+The boundary is only as strong as the most careless query anyone will ever write against your database. That’s a lot of trust to place in perpetual vigilance. I wanted the boundary somewhere my own application bugs couldn’t reach—where a missed filter bounces off cloud infrastructure instead of leaking a row.
+
+## Thinking in Keys, Not Tables
+
+The shift started with the data model. If single-table DynamoDB design has a patron saint, it’s Rick Houlihan. His AWS re:Invent talks are a masterclass in stopping thinking in normalized tables and starting thinking in access patterns—putting many kinds of records in one table and letting the keys do the work. I'm still uncovering new nuances in this approach every time I spin up a new service.
+
+The core idea is this: in a single-table design, every record has a partition key (the "leading key"), and you decide what goes in it. The convention is to prefix it with the type and identity of whatever owns the record.
+
+Instead of separate tables for users, orders, and settings, the project runs on one table with a layout like this:
+
+| Partition Key (PK) | Sort Key (SK) | Attributes |
+| --- | --- | --- |
+| TENANT#42 | META# | `{ "name": "Acme Corp" }` |
+| TENANT#42 | THING#a1b2 | `{ "data": "...", "version": 2 }` |
+| TENANT#42 | CONFIG#theme | `{ "color": "dark" }` |
+| TENANT#99 | META# | `{ "name": "Initech" }` |
+| TENANT#99 | THING#e5f6 | `{ "data": "..." }` |
+
+Notice the pattern: everything tenant 42 owns shares the exact same leading key prefix. Every record, of every type, hangs off TENANT#42.
+
+Across the project, that single table absorbs a surprising variety of shapes: metadata anchors, co-located collections separated by sort keys, massive structured JSON documents stored as single attributes, inverted many-to-many relationships via sparse global secondary indexes, short-lived items utilizing native TTL, and sidecar pointer records.
+
+I chose this layout for the usual performance reasons—fewer round trips, even data distribution, and no joins. I did not yet realize it was also about to become my security model.
+
+## The Layout is the Security Boundary
+
+Because everything a tenant owns hangs off one leading key, the database itself can enforce a rule that sounds almost too simple: you may only touch keys that begin with this tenant's prefix.
+
+DynamoDB exposes exactly this through an IAM condition called dynamodb:LeadingKeys. You can write an IAM policy that fundamentally restricts access at the AWS root level.
+
+Instead of trusting my application code, the real wall looks like this:
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "TenantIsolatedDynamoAccess",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:Query"
+            ],
+            "Resource": "arn:aws:dynamodb:us-east-1:123456789012:table/MyAppTable",
+            "Condition": {
+                "ForAllValues:StringEquals": {
+                    "dynamodb:LeadingKeys": [ "${aws:PrincipalTag/tenant}" ]
+                },
+                "Null": {
+                    "dynamodb:LeadingKeys": "false"
+                }
+            }
+        }
+    ]
+}
+```
+
+Two things make that policy work. The `${aws:PrincipalTag/tenant}` placeholder isn't a hardcoded tenant—it's resolved at request time from a session tag, so this one static policy serves every tenant without ever being rewritten (more on that in a moment). And the `Null` guard closes a subtle hole: AWS's `ForAllValues` operator treats an _absent_ leading key as a vacuous match, so without that clause a request that carried no key at all would sail straight through. The guard requires the key to actually be present.
+
+Try to read, write, or query anything outside that partition and the request doesn't return the wrong data—it returns a hard authorization error. The permission was never there.
+
+Sit with the difference:
+
+- **WHERE-clause world:** Isolation is something my code remembers to do.
+- **Leading-key world:** Isolation is something the infrastructure refuses to violate.
+
+The boundary moved out of my application and into the data store.
+
+## How a Single Request Actually Works
+
+The mechanism that makes this per-tenant relies on short-lived, scoped credentials. Every incoming request goes through four steps:
+
+```
+[Incoming Request]
+       │
+       ▼
+1. Verify Identity (Validate Token)
+       │
+       ▼
+2. Confirm Membership (Check Tenant Access)
+       │
+       ▼
+3. Assume Role with Tenant Tag (AWS STS sets aws:PrincipalTag/tenant)
+       │
+       ▼
+4. Execute Query (Code physically restricted to single tenant prefix)
+```
+
+1. **Verify who's calling:** Validate the caller's token and pull their identity from it.
+2. **Confirm they belong here:** Check that this identity is actually a member of the tenant they're trying to reach. No membership, no entry.
+3. **Assume the role with this tenant's tag:** This is the load-bearing step. The backend assumes one shared IAM role—the one carrying the static policy above—but it attaches a session tag at the moment of assumption: `tenant = TENANT#42`. AWS resolves the `${aws:PrincipalTag/tenant}` placeholder in the policy against that tag and hands back temporary credentials via STS, good for minutes, that can touch nothing else.
+4. **Run the request under those credentials:** Every database call the request makes runs as that scoped identity.
+
+The subtle and genuinely clever part is step three. There's no per-request policy being assembled anywhere—no JSON blob hand-built in my code on the hot path. There's one static policy on one shared role, written and reviewed exactly once. The _only_ thing that varies per request is the tag value, and AWS itself substitutes it into the policy's `${aws:PrincipalTag/tenant}` condition when it issues the credentials. The same policy that scopes tenant 42 scopes tenant 99; the tag decides which. Broad role, narrowed to a single customer at the last possible moment—by AWS, not by code I wrote.
+
+So when a request is serving tenant 42, the code running it physically cannot read tenant 99's data. Not "won't if the filter is right." Cannot. There is no credential in the process space that has the reach. A bug in my query code becomes a runtime exception, not a data breach.
+
+## Below the Line
+
+This is the part that hit me one night and reframed the whole thing for me.
+
+If you've worked with AWS, you know the shared responsibility model: AWS is responsible for the security of the cloud, and you're responsible for the security in the cloud. There's a line, and things above it are your job and things below it are theirs.
+
+What the leading-key approach really does is drag tenant isolation across that line.
+
+In the relational world, tenant isolation is entirely above the line—it's my code, my bug, my fault, my 2 a.m. incident. With isolation enforced by an IAM condition, a cross-tenant leak would require AWS's policy-evaluation engine itself to fail. That engine evaluates an incomprehensible number of requests a day across every account on the planet, and it is some of the most scrutinized code in the industry. It is not my code.
+
+We hear a lot of noise about how AI is transforming the way we build apps—and it is, changing how fast we can iterate on the surface layer. But the hard, unglamorous work of engineering is still found right here: in the infrastructure. I didn't make the isolation problem disappear with a clever prompt; I reassigned it via architecture. I took the single most consequential security property in the system and handed its enforcement to the team whose entire job is to be paranoid about it. That's not laziness—it's putting the boundary where the expertise is.
+
+## Two Walls Are Better Than One
+
+There's still a nagging "what if" in all this. The leading-key condition is strong, but it's one mechanism. What if a future me grants `Scan` for some analytics job? What if someone exports the raw table for a backup? What if there's a misconfiguration I haven't imagined yet? A single wall, however good, is still a single wall.
+
+So I added a second one that doesn't lean on the first. Each tenant's sensitive body is encrypted at the application layer under a KMS data key bound to that tenant through an _encryption context_—`{"tenant": "TENANT#42"}`. Decryption only succeeds when the same context is supplied, so a row read under the wrong tenant's context comes back as ciphertext, not data. The table is already encrypted at rest under a customer-managed key; this adds a per-tenant envelope _inside_ that, down at the level of the individual record.
+
+Now the two walls are genuinely independent. To leak tenant 42's data to tenant 99, you'd have to defeat the IAM leading-key condition _and_ conjure tenant 42's encryption context out of tenant 99's request. A mis-scoped query, a stray `Scan`, a raw table dump—each one now yields ciphertext that's useless without the matching context. Both walls are enforced by AWS, neither by my query code. I encrypt only the sensitive body; the key and index attributes stay in the clear so the database can still do its job.
+
+## The Reality of the Architecture
+
+Every architectural choice has its trade-offs. After three decades of balancing design ledgers, here is how this one stacks up:
+
+- **Latency and Overhead:** Minting scoped credentials per request means an extra call into AWS's token service (STS) on the hot path. For a production-grade system, you'll want to cache these temporary credentials for their short lifetime rather than assuming a role on every single inbound payload.
+- **Upfront Design Cost:** Single-table design has a steep learning curve. You have to know your access patterns up front, because the keys are designed around them. It is not the schema you reach for when you don't yet know how you'll query.
+- **Vendor Lock-in:** You're taking a hard dependency on one cloud's IAM model. This is a deeply AWS-flavored solution.
+- **Shifted Responsibility:** The responsibility didn't vanish entirely—it shrank. I still have to stamp each request with the right tenant tag and get that one static policy right the day I write it. But that's a single tag value, derived from a membership check I'm already doing, rather than a fresh policy hand-built on every request.
+- **Another Layer to Operate:** The per-tenant encryption is real defense-in-depth, but it's also another KMS dependency on the read and write path, a key policy to get right, and a migration story for anything written before it existed.
+
+But here's the trade I'd make every single time: I went from "every query in the codebase must be correct, forever" to "one static policy must be correct, once." That’s a surface area I can actually reason about, review carefully, and stop worrying about.
+
+## Shifting the Responsibility
+
+The lesson I keep relearning is that the best security boundaries aren't the ones you bolt on after the fact. They're the ones that fall out of a decision you were already making for other reasons—and, even better, the ones you don't have to maintain yourself.
+
+I chose a single-table design for simplicity and scale. The leading key came along for the ride. And it turned out that the same structure that made the database fast also made it possible to let AWS, rather than my own vigilance, keep my tenants apart.
+
+My application code still scopes its requests by tenant, of course. But it's just database ergonomics now—a structural requirement for retrieving the right items, not the thin line standing between two people's private data. The real wall is below the line, and I don't have to pray it holds.
+
+Make the database enforce the rule, and let the people whose entire job is IAM keep it honest.

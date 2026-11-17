@@ -1,0 +1,65 @@
+# Dev Container stack for local Payload CMS + Next.js development (spec 012).
+# The `app` container is where VS Code / the editor attaches; `db` is the
+# Payload Postgres datastore. This is the *development* mirror of
+# deploy/docker-compose.yml (which is the homelab production stack).
+services:
+  app:
+    # Node 22 LTS — Payload 3.85 supports Node 20/22 (NOT 26), so the dev
+    # container pins a supported runtime regardless of the host's Node version.
+    image: mcr.microsoft.com/devcontainers/typescript-node:22
+    volumes:
+      - ..:/workspaces/site:cached
+      # Peer checkout of pofallon/hola-apps, which owns the Hola *package* for
+      # this CMS (compose.yaml + manifest.json) and pins the image this repo
+      # publishes by tag@sha256 digest. Mounted so a release can be finished in
+      # one place: tag here, then edit the pin there.
+      #
+      # Host path is relative to THIS file, so it expects the two repos to be
+      # siblings: <parent>/site and <parent>/hola-apps. If the peer checkout is
+      # missing, Docker creates an empty root-owned directory at that path
+      # rather than failing — clone hola-apps there, or drop this mount.
+      - ../../hola-apps:/workspaces/hola-apps:cached
+      # Keep node_modules out of the bind mount for speed + correct platform binaries.
+      - node_modules:/workspaces/site/node_modules
+      - app_node_modules:/workspaces/site/apps/site-shell/node_modules
+      # Host Docker socket for the docker-outside-of-docker feature (build/push
+      # the Hola CMS image). The feature proxies this to /var/run/docker.sock
+      # with the right group perms for the non-root `node` user.
+      - /var/run/docker.sock:/var/run/docker-host.sock
+    command: sleep infinity
+    environment:
+      # Dev defaults so `npm run dev` works out of the box against the db service.
+      DATABASE_URI: postgres://payload:payload@db:5432/payload
+      PAYLOAD_SECRET: dev-secret-change-me
+      PAYLOAD_PUBLIC_SERVER_URL: http://localhost:3000
+      NODE_OPTIONS: --max-old-space-size=4096
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - payload
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: payload
+      POSTGRES_PASSWORD: payload
+      POSTGRES_DB: payload
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payload -d payload"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - payload
+
+volumes:
+  pgdata:
+  node_modules:
+  app_node_modules:
+
+networks:
+  payload:

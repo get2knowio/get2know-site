@@ -1,0 +1,48 @@
+{
+  "name": "blog",
+  "private": true,
+  "workspaces": [
+    "apps/site-shell"
+  ],
+  "description": "Paul's get2know.io blog",
+  "version": "0.2.0",
+  "author": "Paul O'Fallon",
+  "bugs": {
+    "url": "https://github.com/get2knowio/get2know-site/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.2",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "homepage": "https://github.com/get2knowio/get2know-site#readme",
+  "keywords": [
+    "nextjs",
+    "blog"
+  ],
+  "engines": {
+    "node": "^22.23.4 || >=24.22.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/get2knowio/get2know-site.git"
+  },
+  "scripts": {
+    "build": "npm run build -w apps/site-shell",
+    "dev": "npm run dev -w apps/site-shell",
+    "start": "npm run start -w apps/site-shell",
+    "lint": "npm run lint -w apps/site-shell",
+    "verify-slugs": "npm run verify-slugs -w apps/site-shell",
+    "test": "npm run test -w apps/site-shell",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md}\""
+  },
+  "overrides": {
+    "postcss": ">=8.5.10",
+    "@babel/core": "^7.29.6"
+  }
+}

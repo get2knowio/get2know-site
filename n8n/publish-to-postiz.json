@@ -1,0 +1,85 @@
+{
+  "name": "publish-to-postiz",
+  "meta": {
+    "note": "Spec 012 social promotion (US5 / FR-010). Importable n8n workflow: Webhook (path 'publish') -> Set node builds a per-platform caption from {type, slug, title} -> HTTP Request schedules a post via the Postiz public API. Credentials/URLs are PLACEHOLDERS — set them after import. This is fully DECOUPLED: the site publish fires-and-forgets this webhook and never depends on its result."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "publish",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b1a1e000-0000-4000-8000-000000000001",
+      "name": "Webhook: publish",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 300],
+      "webhookId": "publish"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "caption",
+              "value": "=New {{$json[\"body\"][\"type\"]}}: {{$json[\"body\"][\"title\"]}} — https://www.get2know.io/{{$json[\"body\"][\"type\"] === \"post\" ? \"blog\" : $json[\"body\"][\"type\"] + \"s\"}}/{{$json[\"body\"][\"slug\"]}}"
+            },
+            {
+              "name": "url",
+              "value": "=https://www.get2know.io/{{$json[\"body\"][\"type\"] === \"post\" ? \"blog\" : $json[\"body\"][\"type\"] + \"s\"}}/{{$json[\"body\"][\"slug\"]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a1e000-0000-4000-8000-000000000002",
+      "name": "Compose caption",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://postiz.example.com/public/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"{{$json[\"caption\"]}}\",\n  \"link\": \"{{$json[\"url\"]}}\",\n  \"platforms\": [\"mastodon\", \"bluesky\", \"linkedin\"],\n  \"schedule\": \"now\"\n}",
+        "options": {}
+      },
+      "id": "b1a1e000-0000-4000-8000-000000000003",
+      "name": "Schedule via Postiz API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [780, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_POSTIZ_CREDENTIAL_ID",
+          "name": "Postiz API Key (placeholder)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook: publish": {
+      "main": [[{ "node": "Compose caption", "type": "main", "index": 0 }]]
+    },
+    "Compose caption": {
+      "main": [[{ "node": "Schedule via Postiz API", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "tags": ["spec-012", "social"]
+}
