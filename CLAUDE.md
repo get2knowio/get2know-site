@@ -69,7 +69,7 @@ The MDX pipeline (`lib/mdx/`) handles:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/012-payload-cms-migration/plan.md` (active feature: Payload CMS migration —
-self-hosted Payload + Postgres CMS in the homelab; existing Next.js frontend reused
-as a static generator; static output deployed to AWS Amplify).
+`specs/013-project-fields/plan.md` (active feature: project fields in the CMS, step 1
+of the redesign; adds fields, a private Artwork library, What's next and About to the
+self-hosted Payload CMS from `specs/012-payload-cms-migration/plan.md`).
 <!-- SPECKIT END -->

@@ -4,13 +4,23 @@ import type { CollectionConfig } from 'payload';
 import { publishedOrAuth } from './access/published';
 import { CodeBlock } from './blocks/Code';
 import { ProjectDiagramBlock } from './blocks/ProjectDiagram';
+import {
+  projectFilingFields,
+  projectLookFields,
+  projectPageFields,
+} from './fields/project-page';
 import { slugField } from './fields/slug';
 import { onPublish } from './hooks/publish';
+import { tidyRelatedProjects } from './hooks/related-projects';
 import { livePreviewUrl, previewButtonUrl } from './preview';
 
 /**
  * Portfolio projects (US1). Mirrors lib/projects/schema.ts. `details` (the
  * markdown body today) imports into the rich-text `body`.
+ *
+ * Spec 013 adds the fields the redesign needs (./fields/project-page.ts). The
+ * current site doesn't read those. It still reads `status`, `tier` and `hero`,
+ * so they stay until the redesign has replaced its pages.
  */
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -29,7 +39,7 @@ export const Projects: CollectionConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { afterChange: [onPublish] },
+  hooks: { beforeValidate: [tidyRelatedProjects], afterChange: [onPublish] },
   // Layout only: unnamed tabs, rows and collapsibles are presentational in
   // Payload (no effect on the stored shape or the DB schema).
   fields: [
@@ -118,8 +128,19 @@ export const Projects: CollectionConfig = {
           ],
         },
         {
+          label: 'Look',
+          description: 'For the new design. Nothing here shows on the current site.',
+          fields: projectLookFields,
+        },
+        {
+          label: 'Page sections',
+          description:
+            'The sections of the new project page, above the write-up in Details. Nothing here shows on the current site.',
+          fields: projectPageFields,
+        },
+        {
           label: 'Details',
-          description: 'The longer write-up on the project page.',
+          description: 'The longer write-up on the project page. In the new design it comes last.',
           fields: [
             {
               name: 'details',
@@ -134,8 +155,9 @@ export const Projects: CollectionConfig = {
           ],
         },
         {
-          label: 'Hero image',
-          description: 'Shown on the project card and at the top of the project page. Optional.',
+          label: 'Hero image (current site)',
+          description:
+            'Used by the current site only, on the project card and at the top of the project page. The new design uses the logo and picture under Look. Optional.',
           fields: [
             {
               name: 'hero',
@@ -167,34 +189,48 @@ export const Projects: CollectionConfig = {
     },
     slugField('name', 'projects'),
     {
-      name: 'status',
-      type: 'select',
-      // Distinct enum name: the drafts `_status` field would otherwise collide
-      // with this `status` field on the default `enum_projects_status` name,
-      // clobbering these option values in Postgres.
-      enumName: 'enum_projects_project_status',
-      label: 'Project status',
-      admin: { position: 'sidebar', description: 'The badge on the project card.' },
-      options: [
-        { label: 'Ready', value: 'ready' },
-        { label: 'In Progress', value: 'in-progress' },
-        { label: 'Coming Soon', value: 'coming-soon' },
-      ],
-    },
-    {
-      name: 'tier',
-      type: 'select',
-      defaultValue: 'core',
-      admin: { position: 'sidebar', description: 'Core projects are featured; side quests get the lighter From the Workbench treatment.' },
-      options: [
-        { label: 'Core', value: 'core' },
-        { label: 'Side Quest', value: 'side-quest' },
-      ],
-    },
-    {
       name: 'order',
       type: 'number',
-      admin: { position: 'sidebar', description: 'Lower numbers come first.' },
+      admin: {
+        position: 'sidebar',
+        description: 'Lower numbers come first, on the projects page and on the new homepage.',
+      },
+    },
+    ...projectFilingFields,
+    {
+      type: 'collapsible',
+      label: 'Current site only',
+      admin: { position: 'sidebar', initCollapsed: false },
+      fields: [
+        {
+          name: 'status',
+          type: 'select',
+          // Distinct enum name: the drafts `_status` field would otherwise collide
+          // with this `status` field on the default `enum_projects_status` name,
+          // clobbering these option values in Postgres.
+          enumName: 'enum_projects_project_status',
+          label: 'Status on the current site',
+          admin: { description: 'The badge on the current site. The new design uses Status above.' },
+          options: [
+            { label: 'Ready', value: 'ready' },
+            { label: 'In Progress', value: 'in-progress' },
+            { label: 'Coming Soon', value: 'coming-soon' },
+          ],
+        },
+        {
+          name: 'tier',
+          type: 'select',
+          defaultValue: 'core',
+          admin: {
+            description:
+              'Current site only. Core projects are featured; side quests get the lighter From the Workbench treatment.',
+          },
+          options: [
+            { label: 'Core', value: 'core' },
+            { label: 'Side Quest', value: 'side-quest' },
+          ],
+        },
+      ],
     },
   ],
 };

@@ -8,6 +8,7 @@ import { buildConfig } from 'payload';
 import { OAuth2Plugin } from 'payload-oauth2';
 import sharp from 'sharp';
 
+import { Artwork } from './collections/Artwork';
 import { Media } from './collections/Media';
 import { Merch } from './collections/Merch';
 import { Posts } from './collections/Posts';
@@ -15,6 +16,8 @@ import { Projects } from './collections/Projects';
 import { Users } from './collections/Users';
 import { pendingPublishEndpoint, publishPendingEndpoint } from './endpoints/pending-publish';
 import { publishStatusEndpoint } from './endpoints/publish-status';
+import { About } from './globals/About';
+import { WhatsNext } from './globals/WhatsNext';
 import { quietForeignBearerTokens } from './lib/auth/oauth-token-noise';
 
 const filename = fileURLToPath(import.meta.url);
@@ -103,7 +106,8 @@ export default buildConfig({
     },
   },
   // Order is nav order: the things you write first, account settings last.
-  collections: [Posts, Projects, Media, Merch, Users],
+  collections: [Posts, Projects, Media, Artwork, Merch, Users],
+  globals: [WhatsNext, About],
   // Operational visibility for the publish pipeline (#63) — a wedged build used
   // to be indistinguishable from an idle one without SSH and /proc.
   endpoints: [publishStatusEndpoint, pendingPublishEndpoint, publishPendingEndpoint],
@@ -153,7 +157,8 @@ export default buildConfig({
     // the admin (MCP → API Keys); each key's capabilities are granted there and
     // still respect the associated user's collection access. Scope is
     // deliberately narrow: Posts/Projects read+write (no delete), Media
-    // read-only; Users/Merch are not exposed. Adjust per-collection/op here.
+    // read-only; Users, Merch, Artwork and the globals are not exposed. Adjust
+    // per-collection/op here.
     mcpPlugin({
       collections: {
         posts: { enabled: { find: true, create: true, update: true }, description: 'Blog posts' },

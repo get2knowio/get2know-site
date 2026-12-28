@@ -19,7 +19,7 @@ function walk(node: unknown): void {
   if (!node || typeof node !== 'object') return;
   for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
     // Upload fields serialize as either the id or the populated doc.
-    if (key === 'image' || key === 'heroImage') {
+    if (key === 'image' || key === 'heroImage' || key === 'portrait') {
       if (typeof value === 'number') referenced.add(value);
       else if (
         value &&
@@ -45,6 +45,9 @@ for (const collection of ['posts', 'projects', 'merch'] as const) {
   });
   walk(docs);
 }
+
+// The founder's portrait on the About page is a Media image too.
+walk(await cms.findGlobal({ slug: 'about', depth: 0, draft: true }));
 
 const { docs: media } = await cms.find({
   collection: 'media',

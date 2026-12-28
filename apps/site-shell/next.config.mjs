@@ -7,6 +7,7 @@ import {
   STATIC_GENERATION_MIN_PAGES_PER_WORKER,
   STATIC_PAGE_GENERATION_TIMEOUT_SECONDS,
 } from './lib/build/static-export-workers.mjs';
+import { PRIVATE_ARTWORK_SOURCE } from './lib/cms/private-artwork.mjs';
 
 // The homelab runs the full app as a server so the Payload admin works.
 // `npm run build:static` sets STATIC_EXPORT=1 to emit a static export of the
@@ -66,7 +67,20 @@ const nextConfig = {
         },
         staticPageGenerationTimeout: STATIC_PAGE_GENERATION_TIMEOUT_SECONDS,
       }
-    : {}),
+    : {
+        // Project artwork is stored under public/media but is private until a
+        // page uses it (spec 013, FR-017). `beforeFiles` runs ahead of the
+        // public folder, so every spelling of the address answers 404 and Payload's
+        // signed-in endpoint is the only way in. The export has no rewrites;
+        // scripts/build-static.ts deletes the folder there.
+        rewrites: async () => ({
+          beforeFiles: [
+            { source: PRIVATE_ARTWORK_SOURCE, destination: '/private-artwork-not-found' },
+          ],
+          afterFiles: [],
+          fallback: [],
+        }),
+      }),
 };
 
 // In static-export mode we skip the Payload wrapper (the admin needs a server).

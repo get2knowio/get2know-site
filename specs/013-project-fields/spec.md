@@ -2,7 +2,7 @@
 
 **Feature Branch**: `013-project-fields`
 **Created**: 2026-12-27
-**Status**: Draft
+**Status**: Built, not yet on the live CMS
 **Input**: User description: "Write the step 1 spec". Step 1 of the redesign build plan: add the fields the new design needs to projects and posts, and make the What's next tab and the About page editable.
 
 ## Overview

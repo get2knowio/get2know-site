@@ -1,5 +1,6 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import type { CollectionConfig, Field } from 'payload';
+import { select } from 'payload/shared';
 
 import { toNoonUtc } from '../lib/cms/day-only-date';
 
@@ -55,11 +56,21 @@ const heroField: Field = {
   ],
 };
 
+/** The blog's fixed topics (spec 013, FR-018). The new blog filter depends on them. */
+const TOPICS = [
+  { label: 'Agentic engineering', value: 'agentic-engineering' },
+  { label: 'Trust by design', value: 'trust-by-design' },
+  { label: 'Building platforms', value: 'building-platforms' },
+  { label: 'Applied intelligence', value: 'applied-intelligence' },
+];
+const MAX_TOPICS = 3;
+
 /**
  * Blog posts (US1). Mirrors the existing MDX frontmatter + body. Body is
  * Lexical rich-text with the Image, PlaylistEmbed, Code and FlowDiagram blocks
  * registered (FR-015). Drafts + in-CMS preview via Payload versions
- * (FR-003/016).
+ * (FR-003/016). `topics` and `projects` are for the redesign (spec 013); the
+ * current site doesn't read them.
  */
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -142,6 +153,35 @@ export const Posts: CollectionConfig = {
         position: 'sidebar',
         date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' },
         description: 'The date readers see. Posts are listed newest first by this date.',
+      },
+    },
+    {
+      name: 'topics',
+      type: 'select',
+      hasMany: true,
+      options: TOPICS,
+      validate: (value, options) =>
+        Array.isArray(value) && value.length > MAX_TOPICS
+          ? `Pick up to ${MAX_TOPICS} topics.`
+          : select(value, options),
+      admin: {
+        position: 'sidebar',
+        isSortable: true,
+        description:
+          'For the filter on the new blog page. Up to three, and the first is the label beside the post. Not on the current site.',
+      },
+    },
+    {
+      name: 'projects',
+      type: 'relationship',
+      relationTo: 'projects',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+        appearance: 'drawer',
+        isSortable: true,
+        description:
+          'The projects this post is about, for the new project pages. The list you pick from has a Status column that says which are drafts. Not on the current site.',
       },
     },
     {

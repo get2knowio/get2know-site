@@ -2,7 +2,7 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import type { CollectionAfterChangeHook } from 'payload';
+import type { CollectionAfterChangeHook, GlobalAfterChangeHook } from 'payload';
 
 import {
   createPublishPipeline,
@@ -89,5 +89,19 @@ export const onPublish: CollectionAfterChangeHook = ({ doc, previousDoc, collect
     }
   }
 
+  return doc as Record<string, unknown>;
+};
+
+/**
+ * The same rebuild for a single item such as What's next or About (spec 013,
+ * FR-020): publishing one refreshes the site, saving a draft doesn't.
+ */
+export const onPublishGlobal: GlobalAfterChangeHook = ({ doc, global }) => {
+  if (
+    process.env.DISABLE_PUBLISH_PIPELINE !== '1' &&
+    (doc as { _status?: string })?._status === 'published'
+  ) {
+    pipeline.request(`${global.slug} published`);
+  }
   return doc as Record<string, unknown>;
 };
