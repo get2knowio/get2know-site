@@ -71,6 +71,7 @@ export interface Config {
     posts: Post;
     projects: Project;
     media: Media;
+    artwork: Artwork;
     merch: Merch;
     users: User;
     'payload-mcp-api-keys': PayloadMcpApiKey;
@@ -84,6 +85,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    artwork: ArtworkSelect<false> | ArtworkSelect<true>;
     merch: MerchSelect<false> | MerchSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
@@ -96,8 +98,14 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'whats-next': WhatsNext;
+    about: About;
+  };
+  globalsSelect: {
+    'whats-next': WhatsNextSelect<false> | WhatsNextSelect<true>;
+    about: AboutSelect<false> | AboutSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -192,6 +200,14 @@ export interface Post {
    * The date readers see. Posts are listed newest first by this date.
    */
   date: string;
+  /**
+   * For the filter on the new blog page. Up to three, and the first is the label beside the post. Not on the current site.
+   */
+  topics?: ('agentic-engineering' | 'trust-by-design' | 'building-platforms' | 'applied-intelligence')[] | null;
+  /**
+   * The projects this post is about, for the new project pages. The list you pick from has a Status column that says which are drafts. Not on the current site.
+   */
+  projects?: (number | Project)[] | null;
   /**
    * Queues a social post the first time this goes live.
    */
@@ -296,6 +312,138 @@ export interface Project {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Finishes "get 2 know your…" on the new homepage and project page. Leave out "your" and the full stop. Up to 24 characters.
+   */
+  phrase?: string | null;
+  /**
+   * The background of its homepage tab, card and project page in the new design.
+   */
+  color?: ('sunflower' | 'sky' | 'coral' | 'lilac' | 'mint' | 'emerald' | 'navy' | 'plum' | 'indigo' | 'brick') | null;
+  /**
+   * SVG or PNG, for the new homepage and project page. Without one, the name is shown in type.
+   */
+  logo?: (number | null) | Artwork;
+  /**
+   * Shown beside the summary on the new homepage and project page.
+   */
+  picture?: {
+    /**
+     * Switching keeps what you entered for the other choice.
+     */
+    kind?: ('screenshot' | 'terminal' | 'none') | null;
+    /**
+     * PNG or WebP, shown as sharp as you upload it.
+     */
+    screenshot?: (number | null) | Artwork;
+    /**
+     * Up to 8 lines, shown exactly as typed.
+     */
+    terminal?: string | null;
+  };
+  /**
+   * The first section of the new project page. Hidden while it is empty.
+   */
+  whatItDoes?: {
+    /**
+     * The large line at the top of the section.
+     */
+    heading?: string | null;
+    /**
+     * One sentence under the heading.
+     */
+    lead?: string | null;
+    /**
+     * Up to six, in the order shown.
+     */
+    benefits?:
+      | {
+          /**
+           * A few words, shown in bold.
+           */
+          title: string;
+          /**
+           * A sentence or two.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The second section of the new project page. Hidden while it is empty.
+   */
+  howItWorks?: {
+    /**
+     * The large line at the top of the section.
+     */
+    heading?: string | null;
+    /**
+     * Up to six, numbered in this order.
+     */
+    steps?:
+      | {
+          /**
+           * A few words, shown in bold.
+           */
+          title: string;
+          /**
+           * A sentence or two.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The third section of the new project page. Hidden while it is empty.
+   */
+  gettingStarted?: {
+    /**
+     * The large line at the top of the section.
+     */
+    heading?: string | null;
+    /**
+     * Up to six, numbered in this order.
+     */
+    steps?:
+      | {
+          /**
+           * One instruction.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Shown beside the steps exactly as typed, spaces included.
+     */
+    code?: string | null;
+  };
+  /**
+   * A public repository. The new project page will read its latest release and license from GitHub, so neither is typed here.
+   */
+  repository?: string | null;
+  /**
+   * A few words for the facts box on the new project page.
+   */
+  runsOn?: string | null;
+  /**
+   * Up to three, for "Works well with" on the new project page. It adds nothing to the other project.
+   */
+  related?:
+    | {
+        /**
+         * The list you pick from has a Status column that says which projects are drafts. A draft can be linked, and stays private.
+         */
+        project?: (number | null) | Project;
+        /**
+         * Optional. One line under its name.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   details?: {
     root: {
       type: string;
@@ -323,20 +471,58 @@ export interface Project {
    */
   slug: string;
   /**
-   * The badge on the project card.
+   * Lower numbers come first, on the projects page and on the new homepage.
+   */
+  order?: number | null;
+  /**
+   * The group it is listed under on the new Projects page.
+   */
+  family?: ('developer-tools' | 'self-hosted-infrastructure' | 'applications') | null;
+  /**
+   * The badge on the new project page and cards.
+   */
+  lifecycle?: ('active' | 'preview' | 'research' | 'deprecated' | 'archived') | null;
+  /**
+   * Gives it a tab on the new homepage and a large card on the new Projects page. Other projects go in the smaller list.
+   */
+  onHomepage?: boolean | null;
+  /**
+   * The badge on the current site. The new design uses Status above.
    */
   status?: ('ready' | 'in-progress' | 'coming-soon') | null;
   /**
-   * Core projects are featured; side quests get the lighter From the Workbench treatment.
+   * Current site only. Core projects are featured; side quests get the lighter From the Workbench treatment.
    */
   tier?: ('core' | 'side-quest') | null;
-  /**
-   * Lower numbers come first.
-   */
-  order?: number | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Project logos and screenshots, kept exactly as you upload them. Photos go in Images. Not on the current site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artwork".
+ */
+export interface Artwork {
+  id: number;
+  /**
+   * A logo is SVG or PNG. A screenshot is PNG or WebP.
+   */
+  kind: 'logo' | 'screenshot';
+  /**
+   * Needed for a screenshot. A logo uses the name of the project instead.
+   */
+  alt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * Display-only merch listings. There is no checkout; status sets the badge.
@@ -504,6 +690,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'artwork';
+        value: number | Artwork;
+      } | null)
+    | ({
         relationTo: 'merch';
         value: number | Merch;
       } | null)
@@ -585,6 +775,8 @@ export interface PostsSelect<T extends boolean = true> {
       };
   slug?: T;
   date?: T;
+  topics?: T;
+  projects?: T;
   promoteSocial?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -611,6 +803,62 @@ export interface ProjectsSelect<T extends boolean = true> {
         type?: T;
         id?: T;
       };
+  phrase?: T;
+  color?: T;
+  logo?: T;
+  picture?:
+    | T
+    | {
+        kind?: T;
+        screenshot?: T;
+        terminal?: T;
+      };
+  whatItDoes?:
+    | T
+    | {
+        heading?: T;
+        lead?: T;
+        benefits?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+            };
+      };
+  howItWorks?:
+    | T
+    | {
+        heading?: T;
+        steps?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+            };
+      };
+  gettingStarted?:
+    | T
+    | {
+        heading?: T;
+        steps?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        code?: T;
+      };
+  repository?: T;
+  runsOn?: T;
+  related?:
+    | T
+    | {
+        project?: T;
+        note?: T;
+        id?: T;
+      };
   details?: T;
   hero?:
     | T
@@ -619,9 +867,12 @@ export interface ProjectsSelect<T extends boolean = true> {
         alt?: T;
       };
   slug?: T;
+  order?: T;
+  family?: T;
+  lifecycle?: T;
+  onHomepage?: T;
   status?: T;
   tier?: T;
-  order?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -689,6 +940,23 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artwork_select".
+ */
+export interface ArtworkSelect<T extends boolean = true> {
+  kind?: T;
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -818,6 +1086,242 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * The last tab on the new homepage, after your projects. Not on the current site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "whats-next".
+ */
+export interface WhatsNext {
+  id: number;
+  /**
+   * The large line on the tab.
+   */
+  headline: string;
+  /**
+   * The sentence under the headline.
+   */
+  line?: string | null;
+  /**
+   * The words on the link. Leave both blank for no link.
+   */
+  linkLabel?: string | null;
+  /**
+   * Where the link goes. Start with / for a page on this site.
+   */
+  linkUrl?: string | null;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * The About page of the new design. Not on the current site.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about".
+ */
+export interface About {
+  id: number;
+  /**
+   * The large line at the top of the page.
+   */
+  headline: string;
+  /**
+   * The paragraph under the headline.
+   */
+  introduction?: string | null;
+  /**
+   * One statement, shown large above the principles.
+   */
+  belief?: string | null;
+  /**
+   * Up to eight, in the order shown.
+   */
+  principles?:
+    | {
+        /**
+         * A few words, shown in bold.
+         */
+        title: string;
+        /**
+         * One sentence.
+         */
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  families?: {
+    developerTools?: {
+      /**
+       * A few words, such as who it is for.
+       */
+      title?: string | null;
+      /**
+       * A sentence or two. Leave project names out; the page lists the published ones itself.
+       */
+      description?: string | null;
+    };
+    selfHostedInfrastructure?: {
+      /**
+       * A few words, such as who it is for.
+       */
+      title?: string | null;
+      /**
+       * A sentence or two. Leave project names out; the page lists the published ones itself.
+       */
+      description?: string | null;
+    };
+    applications?: {
+      /**
+       * A few words, such as who it is for.
+       */
+      title?: string | null;
+      /**
+       * A sentence or two. Leave project names out; the page lists the published ones itself.
+       */
+      description?: string | null;
+    };
+  };
+  founder?: {
+    /**
+     * A photo from Images. Its alt text is edited on the image itself.
+     */
+    portrait?: (number | null) | Media;
+    /**
+     * Shown beside the portrait.
+     */
+    name?: string | null;
+    /**
+     * The line under the name.
+     */
+    role?: string | null;
+    /**
+     * One paragraph.
+     */
+    biography?: string | null;
+    /**
+     * Shown large under the biography. Leave out the quote marks.
+     */
+    quote?: string | null;
+    /**
+     * Shown under the quote, such as GitHub.
+     */
+    links?:
+      | {
+          /**
+           * The words on the link.
+           */
+          label: string;
+          /**
+           * Where it goes.
+           */
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  contact?: {
+    /**
+     * The title of the box.
+     */
+    heading?: string | null;
+    /**
+     * One or two sentences.
+     */
+    text?: string | null;
+    /**
+     * The words on the button. Blank for no button.
+     */
+    buttonLabel?: string | null;
+    /**
+     * Where the button goes.
+     */
+    buttonUrl?: string | null;
+  };
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "whats-next_select".
+ */
+export interface WhatsNextSelect<T extends boolean = true> {
+  headline?: T;
+  line?: T;
+  linkLabel?: T;
+  linkUrl?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about_select".
+ */
+export interface AboutSelect<T extends boolean = true> {
+  headline?: T;
+  introduction?: T;
+  belief?: T;
+  principles?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  families?:
+    | T
+    | {
+        developerTools?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+            };
+        selfHostedInfrastructure?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+            };
+        applications?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+            };
+      };
+  founder?:
+    | T
+    | {
+        portrait?: T;
+        name?: T;
+        role?: T;
+        biography?: T;
+        quote?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
+  contact?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        buttonLabel?: T;
+        buttonUrl?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

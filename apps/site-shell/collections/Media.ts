@@ -5,6 +5,8 @@ import sharp from 'sharp';
 
 import { MEDIA_IMAGE_SIZES } from '../lib/cms/image-sizes';
 
+import { refuseNestedFiles } from './hooks/plain-file-names';
+
 /** Shared encode for the stored original and every derived variant (issue #58). */
 const JPEG_ENCODE = { format: 'jpeg', options: { quality: 82, mozjpeg: true } } as const;
 
@@ -51,6 +53,8 @@ export const Media: CollectionConfig = {
      * be the app root, so `process.cwd()` cannot be trusted there.
      */
     staticDir: process.env.PAYLOAD_MEDIA_DIR ?? path.resolve(process.cwd(), 'public/media'),
+    // Private artwork is stored in a folder below this one (spec 013).
+    handlers: [refuseNestedFiles],
     /**
      * Raster formats only — deliberately narrower than `image/*`.
      *

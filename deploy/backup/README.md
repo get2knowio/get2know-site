@@ -3,6 +3,10 @@
 Daily `pg_dump` of the Payload Postgres database, copied off-host and retained
 ~30 days. Includes a restore drill to satisfy **SC-007**.
 
+The dump holds the database only. Uploaded images and project artwork are files in
+the `media` volume (artwork in its `private-artwork/` folder), so back that volume
+up too, and keep the copy private: artwork can show unannounced projects.
+
 ## Scripts
 
 - `backup.sh` — dump + gzip + off-host copy + prune. Run daily via cron.

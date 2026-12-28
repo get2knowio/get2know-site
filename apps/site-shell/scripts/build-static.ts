@@ -32,6 +32,7 @@ import {
   pruneExportMediaOriginals,
   recompressOversizedMedia,
 } from '../lib/build/prune-export-media';
+import { removePrivateArtwork } from '../lib/build/private-artwork';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Server-only artifacts, each stashed at a sibling path for the build.
@@ -236,6 +237,13 @@ try {
     rmSync(outDir, { recursive: true, force: true });
     moveDir(distDir, outDir);
     console.log(`build:static — export normalized to ${path.relative(appRoot, outDir)}/`);
+
+    // First, before anything that could fail: artwork may belong to a project
+    // that hasn't been announced (spec 013, FR-004).
+    const artwork = removePrivateArtwork(outDir);
+    if (artwork > 0) {
+      console.log(`build:static — kept ${artwork} private artwork file(s) out of the export.`);
+    }
 
     // Success path only, and deliberately after the move to out/ — processing
     // the scratch distDir would leave a half-processed tree behind if the move
