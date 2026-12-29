@@ -18,7 +18,7 @@ import { getPostBySlug, getPublishedPosts } from './posts';
 import { getProjectBySlug, getPublishedProjects } from './projects';
 
 /** Format an ISO date the same way the MDX loader did (UTC, "May 2, 2020"). */
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   const date = new Date(iso);
   return date.toLocaleDateString('en-US', {
     month: 'long',

@@ -120,9 +120,13 @@ cite {
 /* The drawing has room on its left; -4px sets the g on the page margin. */
 .g2k-logo svg { display: block; width: auto; height: 36px; margin-left: -4px; }
 .g2k-logo-sm svg { height: 32px; }
-.g2k-logo__square { fill: var(--ink); }
-.g2k-logo__two { fill: var(--canvas); }
-.g2k-logo-sm .g2k-logo__two { fill: var(--surface-sunken); }
+/* On the homepage the 2 takes the color of the project in the band, which sets
+   --pick on the whole page. The footer's keeps the studio's own. */
+.g2k-logo__square { fill: var(--pick, var(--ink)); transition: fill 200ms ease-out; }
+.g2k-logo__two { fill: var(--pick-ink, var(--canvas)); transition: fill 200ms ease-out; }
+.g2k-footer { --pick: var(--ink); --pick-ink: var(--surface-sunken); }
+/* The lettering inside a heading, sized and set on the line of its type. */
+.g2k-logo-words { display: inline-block; width: auto; height: 1.056em; margin-right: 0.06em; vertical-align: -0.286em; }
 .g2k-logo__tld { color: var(--ink-muted); }
 
 /* ── Button and link ────────────────────────────────────────────────── */
@@ -309,6 +313,28 @@ a.g2k-card:hover .g2k-card__foot > svg { color: var(--ink); }
 .g2k-badge-deprecated { background: var(--danger-soft); color: var(--danger); }
 .g2k-badge-archived { background: transparent; border: var(--hairline) dashed var(--line-strong); }
 
+/* ── A project's color ──────────────────────────────────────────────── */
+
+/* With `groundStyle()` from lib/design/project-palette.ts on the same element,
+   everything inside is drawn in the project's color, in either theme. */
+.g2k-ground {
+  --ink: var(--pick-ink);
+  --ink-muted: var(--pick-soft);
+  --on-ink: var(--pick);
+  --teal-ink: var(--pick-ink);
+  --focus: var(--pick-ink);
+  --line: color-mix(in srgb, var(--pick-ink) 28%, transparent);
+  --line-strong: var(--pick-ink);
+  background: var(--pick);
+  color: var(--pick-ink);
+  border: var(--hairline) solid transparent;
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+/* The deepest grounds are close to the dark page behind them. */
+[data-theme='dark'] .g2k-ground { border-color: var(--line); }
+.g2k-ground .g2k-logo__square { fill: var(--pick-ink); }
+.g2k-ground .g2k-logo__two { fill: var(--pick); }
+
 /* ── Breadcrumb ─────────────────────────────────────────────────────── */
 
 .g2k-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; padding: 0; list-style: none; color: var(--ink-muted); }
@@ -420,6 +446,128 @@ a.g2k-card:hover .g2k-card__foot > svg { color: var(--ink); }
   .site-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* The homepage's band: one tab for each project, then What's next. Its
+   headings and panels are stacked in one cell, so the band is as tall as the
+   tallest and the page below stays put when it moves by itself. */
+.site-band {
+  width: min(var(--container), calc(100% - 2 * var(--space-4)));
+  margin: var(--space-7) auto 0;
+  padding: var(--space-6) var(--space-4) 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+}
+.site-band__top { display: grid; gap: var(--space-2); }
+.site-band__heading { margin: 0; }
+.site-band__stack { display: grid; }
+.site-band__stack > * { grid-area: 1 / 1; min-width: 0; }
+.site-band__sizer { visibility: hidden; }
+.site-band__mark-space { display: inline-block; width: 4.92em; height: 1.056em; margin-right: 0.06em; vertical-align: -0.286em; }
+.site-band__words { text-decoration: underline; text-decoration-thickness: 0.12em; text-underline-offset: 0.16em; text-decoration-skip-ink: none; }
+.site-band__caret { display: inline-block; width: 0.06em; height: 0.86em; margin-left: 0.04em; vertical-align: -0.06em; background: currentColor; }
+.site-band__caret-done { animation: site-band-caret 2.4s linear forwards; }
+@keyframes site-band-caret {
+  0%, 16%, 34%, 50%, 68%, 78% { opacity: 1; }
+  17%, 33%, 51%, 67%, 100% { opacity: 0; }
+}
+.site-band__motion { display: flex; justify-content: flex-end; min-width: 44px; min-height: 44px; }
+.site-band__motion button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  border: var(--hairline) solid currentColor;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.site-band__motion button:hover { background: color-mix(in srgb, var(--pick-ink) 10%, transparent); }
+.site-band__motion svg { width: 18px; height: 18px; }
+
+.site-band__tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.site-band__tabs > li { display: grid; min-width: 0; }
+.site-band__tab {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+  color: inherit;
+  border-top: 2px solid currentColor;
+  text-decoration: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.site-band__tab-name { font-family: var(--font-display); font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.site-band__tab .meta { color: var(--pick-soft); }
+.site-band__tab .site-band__draft { padding: 0 var(--space-2); color: inherit; border: var(--hairline) dashed currentColor; border-radius: var(--radius-sm); }
+.site-band__tab:hover { background: color-mix(in srgb, var(--pick-ink) 10%, transparent); }
+.site-band__tab:hover .meta { color: inherit; }
+.site-band__tab[data-shown] { background: var(--pick-ink); color: var(--pick); border-top-color: var(--pick-ink); border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.site-band__tab[data-shown] .meta { color: inherit; }
+
+.site-band__panel { visibility: hidden; display: grid; align-content: start; gap: var(--space-5); padding-top: var(--space-6); }
+.site-band__panel[data-shown] { visibility: visible; }
+.site-band__copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); min-width: 0; }
+.site-band__line { margin: 0; max-width: 34ch; font-family: var(--font-display); font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -0.015em; overflow-wrap: break-word; }
+.site-band__link { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; margin-bottom: var(--space-6); color: inherit; font-family: var(--font-display); font-size: 26px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
+.site-band__link img { display: block; width: auto; max-width: 220px; height: 32px; }
+.site-band__link svg { flex: none; width: 22px; height: 22px; transition: transform 120ms ease-out; }
+.site-band__link:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.site-band__link:hover svg { transform: translateX(4px); }
+/* A screenshot runs off the band's lower right corner. A terminal sits inside it. */
+.site-band__shot { min-width: 0; margin-right: calc(-1 * var(--space-4)); }
+.site-band__shot img { display: block; width: 100%; height: auto; border: var(--hairline) solid var(--line); border-width: 1px 0 0 1px; border-radius: var(--radius-lg) 0 0 0; }
+.site-band__terminal { min-width: 0; margin-bottom: var(--space-6); }
+.site-band__more { margin-top: var(--space-4); }
+.site-band__aside { margin: 0; padding: var(--space-5) 0 var(--space-6); border-top: var(--hairline) solid var(--line); }
+.site-band__aside a { color: inherit; }
+
+@media (max-width: 759.98px) {
+  /* Once it can't move by itself again, a panel is only as tall as it needs. */
+  .site-band[data-settled] .site-band__panel:not([data-shown]) { display: none; }
+}
+@media (min-width: 720px) {
+  .site-band { width: min(var(--container), calc(100% - 2 * var(--space-6))); margin-top: var(--space-8); padding: var(--space-7) var(--space-6) 0; }
+  .site-band__tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--space-7); }
+  .site-band__tab { padding-inline: var(--space-4); }
+  .site-band__line { font-size: 24px; line-height: 1.2; font-weight: 600; }
+  .site-band__shot { margin-right: calc(-1 * var(--space-6)); }
+  .site-band__top { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+}
+@media (min-width: 760px) {
+  .site-band__panel { align-content: stretch; min-height: 380px; padding-top: var(--space-7); }
+  .site-band__shot, .site-band__terminal { align-self: start; }
+  .site-band__panel-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-7); }
+  .site-band__copy { justify-content: space-between; }
+  .site-band__link { margin-bottom: var(--space-7); }
+  .site-band__terminal { margin-bottom: var(--space-7); }
+}
+@media (min-width: 1000px) {
+  /* Five in a row, as drawn. Six still fit, and more start a second row. */
+  .site-band__tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .site-band__tabs:has(> :nth-child(6):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+/* Nothing to pause, so no room is kept for the button. */
+@media (prefers-reduced-motion: reduce) {
+  .site-band__motion { display: none; }
+}
+
+/* The homepage's posts */
+.site-latest { display: grid; gap: var(--space-6) var(--space-7); }
+.site-latest > * { min-width: 0; }
+.site-latest__list { margin: 0; padding: 0; list-style: none; border-bottom: var(--hairline) solid var(--line); }
+.site-latest__post { display: grid; gap: var(--space-2); padding-block: var(--space-5); border-top: var(--hairline) solid var(--line); color: var(--ink); text-decoration: none; }
+.site-latest__post > * { margin: 0; }
+.site-latest__post:hover .site-latest__title { color: var(--teal-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.site-nowrap { white-space: nowrap; }
+@media (min-width: 1000px) {
+  .site-latest { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .site-latest__heading-line { display: block; }
+}
+
 /* The blog's list */
 .site-post-row { display: grid; gap: var(--space-4) var(--space-6); padding-block: var(--space-6); border-top: var(--hairline) solid var(--line); color: var(--ink); text-decoration: none; }
 .site-post-row:hover .site-post-row__title { color: var(--teal-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -519,4 +667,9 @@ a.g2k-card:hover .g2k-card__foot > svg { color: var(--ink); }
   .g2k-nav__link[aria-current] { border-bottom-color: LinkText; }
   .g2k-logo__square { fill: LinkText; }
   .g2k-logo__two { fill: Canvas; }
+  .g2k-logo-words .g2k-logo__square,
+  .g2k-ground .g2k-logo__square { fill: CanvasText; }
+  .g2k-ground .g2k-logo__two { fill: Canvas; }
+  .g2k-ground { border-color: CanvasText; }
+  .site-band__tab[data-shown] { outline: 3px solid Highlight; outline-offset: -3px; }
 }

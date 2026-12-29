@@ -43,3 +43,7 @@ export const previewButtonUrl =
   (section: string): PreviewFn =>
   (doc) =>
     previewUrl(section, doc);
+
+/** The homepage with drafts in it, open on one tab: a project's slug or What's next (spec 017). */
+export const homepagePreviewUrl = (tab: string): string =>
+  `${previewBase}/preview/home?tab=${encodeURIComponent(tab)}`;

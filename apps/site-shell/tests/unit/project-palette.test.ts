@@ -1,4 +1,4 @@
-import { PROJECT_PALETTE } from '@/lib/design/project-palette';
+import { groundOf, groundStyle, PROJECT_PALETTE, STUDIO_GROUND } from '@/lib/design/project-palette';
 
 /** WCAG relative luminance of a `#RRGGBB` color. */
 function luminance(hex: string): number {
@@ -19,10 +19,17 @@ describe('project palette (spec 013, SC-006)', () => {
     expect(new Set(PROJECT_PALETTE.map((c) => c.value)).size).toBe(10);
   });
 
-  it.each(PROJECT_PALETTE.map((c) => [c.label, c.ground, c.text]))(
-    '%s keeps its text readable',
-    (_label, ground, text) => {
+  it.each([...PROJECT_PALETTE, { label: 'The studio', ...STUDIO_GROUND }].map((c) => [c.label, c] as const))(
+    '%s keeps both of its texts readable',
+    (_label, { ground, text, softText }) => {
       expect(contrast(ground, text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ground, softText)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it('gives a project without a color the studio’s ink', () => {
+    expect(groundOf(null)).toEqual(STUDIO_GROUND);
+    expect(groundOf('not-a-color')).toEqual(STUDIO_GROUND);
+    expect(groundStyle(groundOf('coral'))).toMatchObject({ '--pick': '#FFA28F', '--pick-ink': '#173039' });
+  });
 });

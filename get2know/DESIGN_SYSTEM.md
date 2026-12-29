@@ -12,10 +12,11 @@ All paths are under `apps/site-shell/`.
 |---|---|
 | Colors, spacing, corners, both themes | `app/styles/tokens.css` |
 | Type styles, shared parts, page layouts | `app/globals.css` |
-| The ten project colors | `lib/design/project-palette.ts` |
+| The ten project colors, and how to draw on one | `lib/design/project-palette.ts` |
 | Fonts and their licenses | `app/fonts/` |
 | Shared parts | `components/ui/` |
 | Menu, theme button, footer | `components/site/` |
+| The homepage | `components/home/` |
 
 ## Rules
 
@@ -24,7 +25,11 @@ All paths are under `apps/site-shell/`.
   focus. Never the fill of a button. Use `--teal-ink` and `--copper-ink` for words.
 - **`--slate` is for marks and arrows**, never for words on `--surface-sunken`, where it is too faint.
 - **One primary button** on a page at most. The rest are secondary or quiet.
-- **No gradients, glows or blur**, and nothing moves by itself.
+- **No gradients, glows or blur.** One thing moves by itself, the homepage's band, and it has a pause
+  button and stands still for anyone who asked for less motion.
+- **A project's color** comes from its CMS entry. Put `groundStyle(groundOf(project.color))` and the class
+  `g2k-ground` on an element, and every shared part inside is drawn on that color, the same in both
+  themes. Never tie a color to a project's name in the code.
 - **Every color pair in use** is listed in `tests/unit/design-tokens.test.ts`. Add a new pair there.
 - **Headings are Manrope, text is Inter, code and small labels are JetBrains Mono.** Set size with a
   type class (`display-lg`, `body-sm`, `meta`…), next to the part's own class.

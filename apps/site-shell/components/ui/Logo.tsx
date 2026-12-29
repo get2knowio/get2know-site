@@ -37,6 +37,30 @@ export function Logo({ small = false }: { small?: boolean }) {
   );
 }
 
+/**
+ * The lettering inside a heading: "get2know", or "2know" for "We're up 2 know
+ * good". Hidden from screen readers, so the heading has to say the words too.
+ */
+export function LogoWords({ from = 'get' }: { from?: 'get' | '2' }) {
+  return (
+    <svg
+      viewBox={from === 'get' ? '14 16 634 136' : '218 16 430 136'}
+      className="g2k-logo-words"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g transform="translate(18 115)">
+        {from === 'get' ? <path d={GET} fill="currentColor" /> : null}
+        <g transform="translate(199.24 -111.02) scale(0.91)">
+          <path d={SQUARE} className="g2k-logo__square" />
+          <path d={TWO} className="g2k-logo__two" />
+        </g>
+        <path d={KNOW} fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
+
 /** The square 2 by itself. The numeral is a hole, so it shows what is behind. */
 export function LogoSymbol() {
   return (

@@ -145,6 +145,16 @@ describe('checkSite', () => {
     expect(kinds({ files })).toEqual(['image']);
   });
 
+  it.each(['artwork/lantern logo.png', 'artwork/720/lantern logo.png.webp'])(
+    'finds the site’s own copy of a logo or screenshot at %s',
+    (name) => {
+      const files = [{ filename: 'lantern logo.png', source: 'artwork' as const }];
+      write(name, Buffer.from('made smaller, so not the same bytes'));
+      expect(kinds({ files })).toEqual(['image']);
+      expect(kinds({ files: [{ filename: 'logo.png', source: 'artwork' }] })).toEqual([]);
+    },
+  );
+
   it('finds a resized image that was left in the export', () => {
     write('media/lamp-320x180.jpg', Buffer.from('x'));
     expect(kinds({ files: [{ filename: 'lamp-320x180.jpg', source: 'media' }] })).toEqual(['image']);
