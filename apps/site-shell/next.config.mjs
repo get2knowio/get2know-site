@@ -36,6 +36,8 @@ const nextConfig = {
   // other build writes. Publishing is then survivable by construction rather
   // than by hoping Turbopack honors distDir.
   distDir: distDirFor(isStaticExport),
+  // Both branches below turn on `globalNotFound`, which app/global-not-found.tsx
+  // needs: with two root layouts, an unknown address has no layout of its own.
   ...(isStaticExport
     ? {
         output: 'export',
@@ -61,6 +63,7 @@ const nextConfig = {
         // proved `staticGenerationMinPagesPerWorker` alone does not serialize
         // `Collecting page data`.
         experimental: {
+          globalNotFound: true,
           cpus: STATIC_EXPORT_CPUS,
           staticGenerationMaxConcurrency: STATIC_GENERATION_MAX_CONCURRENCY,
           staticGenerationMinPagesPerWorker: STATIC_GENERATION_MIN_PAGES_PER_WORKER,
@@ -68,6 +71,7 @@ const nextConfig = {
         staticPageGenerationTimeout: STATIC_PAGE_GENERATION_TIMEOUT_SECONDS,
       }
     : {
+        experimental: { globalNotFound: true },
         // Project artwork is stored under public/media but is private until a
         // page uses it (spec 013, FR-017). `beforeFiles` runs ahead of the
         // public folder, so every spelling of the address answers 404 and Payload's

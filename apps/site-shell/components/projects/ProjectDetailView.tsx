@@ -6,9 +6,15 @@
  */
 
 import ProjectDetailClient from '@/components/projects/ProjectDetailClient';
-import ProjectLexicalContent from '@/components/projects/ProjectLexicalContent';
-import { getProjectColor } from '@/lib/projects/colors';
+import { RichText } from '@/components/ui/RichText';
 import type { CmsProjectDetail } from '@/lib/cms/view-models';
+
+import ClimaxFlowDiagram from './ClimaxFlowDiagram';
+import MaverickFlowDiagram from './MaverickFlowDiagram';
+import MaverickInnovations from './MaverickInnovations';
+
+/** What a `projectDiagram` block can name. The CMS stores these names. */
+const DRAWINGS = { ClimaxFlowDiagram, MaverickFlowDiagram, MaverickInnovations };
 
 export interface ProjectDetailViewProps {
   detail: CmsProjectDetail;
@@ -17,13 +23,11 @@ export interface ProjectDetailViewProps {
 }
 
 export function ProjectDetailView({ detail, preview = false }: ProjectDetailViewProps) {
-  const colorVar = getProjectColor(detail.model.slug);
-
   return (
-    <main className="space-y-6" {...(preview ? { 'data-preview': '' } : {})}>
+    <div className="g2k-container site-page" {...(preview ? { 'data-preview': '' } : {})}>
       <ProjectDetailClient project={detail.model}>
-        <ProjectLexicalContent data={detail.details} colorVar={colorVar} />
+        <RichText data={detail.details} linksInNewTab drawings={DRAWINGS} />
       </ProjectDetailClient>
-    </main>
+    </div>
   );
 }

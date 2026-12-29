@@ -16,7 +16,7 @@ const globalSEOConfig: GlobalSEOConfig = {
   defaultDescription:
     'Learning out loud. A workshop where ideas come to life.',
   canonicalHost: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.get2know.io',
-  defaultShareImage: '/assets/site-shell-og.svg',
+  defaultShareImage: '/assets/get2know-share.png',
   locale: 'en_US',
   allowedImageOrigins: [
     'https://www.get2know.io',

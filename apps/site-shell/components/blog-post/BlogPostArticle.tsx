@@ -4,8 +4,11 @@
  * an author previews the exact markup visitors get (FR-016).
  */
 
-import { BlogPostHeader, BlogPostNav } from '@/components/blog-post';
-import { LexicalRenderer } from '@/components/blog-post/lexical-renderer';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+
+import { CoverImage } from '@/components/ui/CoverImage';
+import { RichText } from '@/components/ui/RichText';
 import type { CmsPostPage } from '@/lib/cms/view-models';
 
 export interface BlogPostArticleProps {
@@ -16,30 +19,28 @@ export interface BlogPostArticleProps {
 
 export function BlogPostArticle({ post, preview = false }: BlogPostArticleProps) {
   return (
-    <article className="max-w-3xl mx-auto px-4 py-8" {...(preview ? { 'data-preview': '' } : {})}>
-      <BlogPostHeader
-        title={post.title}
-        formattedDate={post.formattedDate}
-        rawDate={post.rawDate}
-        description={post.description}
-        heroImage={post.heroImage}
-      />
-      {/*
-       * `prose` is load-bearing, not decoration. LexicalRenderer emits bare
-       * semantic tags (<h2>, <ul>, <blockquote>, <hr>) with no classes, and
-       * Tailwind's preflight resets headings to inherit their size and weight —
-       * so without the typography plugin every heading renders identically to a
-       * paragraph and the post reads as one undifferentiated wall of text.
-       * These are the same classes the pre-CMS MDX path used (BlogPostBody).
-       *
-       * Safe for the blocks: @tailwindcss/typography scopes its rules with
-       * `:where()` (zero specificity), so the explicit classes on the code and
-       * diagram blocks still win.
-       */}
-      <div className="prose prose-lg dark:prose-invert max-w-none">
-        <LexicalRenderer data={post.body} />
+    <article className="g2k-container site-page site-post" {...(preview ? { 'data-preview': '' } : {})}>
+      <header className="site-post__head">
+        <h1 className="display-lg">{post.title}</h1>
+        <p className="meta muted">
+          <time dateTime={post.rawDate}>{post.formattedDate}</time>
+        </p>
+        {post.description ? <p className="lead muted">{post.description}</p> : null}
+      </header>
+      {post.heroImage ? (
+        <div className="site-post__cover">
+          <CoverImage image={post.heroImage} sizes="(max-width: 1000px) 100vw, 960px" priority />
+        </div>
+      ) : null}
+      <div className="site-post__body">
+        <RichText data={post.body} />
       </div>
-      <BlogPostNav />
+      <nav className="site-post__end" aria-label="Blog">
+        <Link href="/blog" className="g2k-btn g2k-btn-quiet label">
+          <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
+          Back to Blog
+        </Link>
+      </nav>
     </article>
   );
 }

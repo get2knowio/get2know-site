@@ -11,10 +11,11 @@ name: CI
 # does. deploy/Dockerfile builds with no Postgres for exactly this reason.
 
 on:
+  # `redesign` holds specs 016 to 019 until launch (spec 016, FR-001).
   pull_request:
-    branches: [main]
+    branches: [main, redesign]
   push:
-    branches: [main]
+    branches: [main, redesign]
   workflow_dispatch:
 
 # A new push to the same PR supersedes the previous run.
@@ -78,7 +79,9 @@ jobs:
 # Not covered here, deliberately:
 #   - Playwright (apps/site-shell/playwright.config.ts) needs browsers and a
 #     running server on top of the database. Worth a separate scheduled or
-#     label-triggered workflow rather than blocking every PR.
+#     label-triggered workflow rather than blocking every PR. Until then,
+#     specs/016-new-look/quickstart.md has how to run the checks of every
+#     page's look, by hand, on a finished static site.
 #   - The static export (`build:static`) and Amplify deploy stay with the
 #     publish pipeline; see .github/workflows/publish-cms-image.yml for the
 #     CMS image and scripts/deploy-static.ts for the site.

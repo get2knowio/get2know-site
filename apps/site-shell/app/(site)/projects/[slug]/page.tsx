@@ -51,11 +51,7 @@ export default async function ProjectPage({ params }: PageParams) {
   const detail = await getCmsProjectDetail(slug);
 
   if (!detail) {
-    return (
-      <main className="space-y-6">
-        <ProjectNotFound attemptedSlug={slug} />
-      </main>
-    );
+    return <ProjectNotFound attemptedSlug={slug} />;
   }
 
   return <ProjectDetailView detail={detail} />;

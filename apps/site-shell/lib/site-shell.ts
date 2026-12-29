@@ -1,4 +1,4 @@
-import { getNavigationLinks } from './navigation';
+import { getNavigationLinks, GITHUB_URL } from './navigation';
 import type { FooterContent, NavigationLink, SiteMetadata, SiteShellLayout } from './types';
 
 const BRAND_NAME = 'get2know.io';
@@ -7,17 +7,27 @@ const siteMetadata: SiteMetadata = {
   title: BRAND_NAME,
   description:
     'Learning out loud. A workshop where ideas come to life.',
-  ogImage: '/assets/site-shell-og.svg',
+  ogImage: '/assets/get2know-share.png',
 };
 
-const currentYear = new Date().getFullYear().toString();
-
 const footerContent: FooterContent = {
-  text: `© ${currentYear} ${BRAND_NAME}. All rights reserved.`,
-  links: [],
-  social: [
-    { label: 'GitHub', href: 'https://github.com/pofallon' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/paulofallon/' },
+  text: 'Building for a world where humans and AI work together.',
+  // "About" and "About the founder" join these when the page exists (spec 019).
+  groups: [
+    {
+      title: 'Studio',
+      links: [
+        { label: 'Projects', href: '/projects' },
+        { label: 'Blog', href: '/blog' },
+      ],
+    },
+    {
+      title: 'Connect',
+      links: [
+        { label: 'GitHub', href: GITHUB_URL },
+        { label: 'LinkedIn', href: 'https://www.linkedin.com/in/paulofallon/' },
+      ],
+    },
   ],
 };
 

@@ -64,7 +64,7 @@ function buildSrcSet(media: Media): string {
  *
  * A candidate needs `filename`, `width` AND `height` — the returned width/height
  * must describe the image `url` actually points at (the in-body <img> in
- * `components/blog-post/lexical-renderer.tsx` sets both attributes from them, so
+ * `components/ui/RichText.tsx` sets both attributes from them, so
  * a width borrowed from a different image would skew its intrinsic aspect
  * ratio). A variant missing either is skipped in favour of the next one down.
  */

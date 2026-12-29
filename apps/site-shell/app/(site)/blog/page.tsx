@@ -1,5 +1,6 @@
 import { getCmsPostsForIndex } from '@/lib/cms/view-models';
-import { BlogPostCard, EmptyState } from '@/components/blog';
+import BlogPostCard from '@/components/blog/BlogPostCard';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo';
 import { deferToRuntimeUnlessStaticExport } from '@/lib/cms/render-mode';
@@ -18,17 +19,15 @@ export default async function BlogPage() {
   const posts = await getCmsPostsForIndex();
 
   return (
-    <main className="space-y-6">
-      <h1 className="text-2xl font-bold text-shell-foreground">Blog</h1>
-      <section aria-label="Blog posts" className="space-y-4">
+    <div className="g2k-container site-page">
+      <SectionHeading as="h1" title="Blog" />
+      <section aria-label="Blog posts" className="mt-[var(--space-7)]">
         {posts.length === 0 ? (
-          <EmptyState />
+          <p className="g2k-empty">No posts yet. Check back soon!</p>
         ) : (
-          posts.map((post) => (
-            <BlogPostCard key={post.slug} post={post} />
-          ))
+          posts.map((post) => <BlogPostCard key={post.slug} post={post} />)
         )}
       </section>
-    </main>
+    </div>
   );
 }

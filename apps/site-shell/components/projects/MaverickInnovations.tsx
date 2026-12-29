@@ -1,15 +1,4 @@
-/**
- * "What Makes Maverick Different" feature card grid for the Maverick project page.
- *
- * Four marketing cards highlighting Maverick's distinctive innovations.
- * Visual format mirrors MaverickFlowDiagram and ClimaxFlowDiagram: same outer
- * wrapper, color-var theming, accent borders, mono typography for headlines.
- */
-
-interface MaverickInnovationsProps {
-  colorVar: string;
-}
-
+/** The four cards on the Maverick page, under "What Makes Maverick Different". */
 interface InnovationCard {
   number: string;
   title: string;
@@ -44,84 +33,22 @@ const CARDS: InnovationCard[] = [
   },
 ];
 
-function Card({
-  card,
-  colorVar,
-}: {
-  card: InnovationCard;
-  colorVar: string;
-}) {
+export default function MaverickInnovations() {
   return (
-    <div
-      className="relative rounded-xl p-5 sm:p-6 flex flex-col gap-3 h-full"
-      style={{
-        backgroundColor: 'hsl(var(--g2k-bg-raised))',
-        border: `1.5px solid hsl(var(--${colorVar}) / 0.35)`,
-        boxShadow: 'var(--g2k-shadow-sm)',
-      }}
-    >
-      {/* Accent corner number */}
-      <div
-        className="absolute top-3 right-4 text-xs font-mono font-bold tracking-widest"
-        style={{ color: `hsl(var(--${colorVar}) / 0.4)` }}
-      >
-        {card.number}
-      </div>
-
-      {/* Headline */}
-      <h3
-        className="text-base sm:text-lg font-bold font-mono leading-tight pr-8"
-        style={{ color: `hsl(var(--${colorVar}))` }}
-      >
-        {card.title}
-      </h3>
-
-      {/* Versus tagline */}
-      <div
-        className="text-xs italic leading-snug border-l-2 pl-3 py-0.5"
-        style={{
-          color: 'hsl(var(--g2k-fg-muted))',
-          borderColor: `hsl(var(--${colorVar}) / 0.4)`,
-        }}
-      >
-        {card.versus}
-      </div>
-
-      {/* Body */}
-      <p className="text-sm leading-relaxed text-g2k-fg">{card.body}</p>
-    </div>
-  );
-}
-
-export default function MaverickInnovations({
-  colorVar,
-}: MaverickInnovationsProps) {
-  return (
-    <div
-      className="my-8 rounded-xl p-5 sm:p-7"
-      style={{
-        backgroundColor: 'hsl(var(--g2k-bg-sunken))',
-        border: '1.5px solid hsl(var(--g2k-border))',
-        boxShadow: 'var(--g2k-shadow-inset-deep)',
-      }}
-    >
-      {/* Section eyebrow */}
-      <div className="text-center mb-6">
-        <div
-          className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] mb-1"
-          style={{ color: `hsl(var(--${colorVar}) / 0.7)` }}
-        >
-          What Makes Maverick Different
-        </div>
-        <div className="text-sm text-g2k-fg-muted font-mono">
-          four innovations that aren&rsquo;t available anywhere else
-        </div>
-      </div>
-
-      {/* 2x2 grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+    <div className="site-innovations">
+      <p>
+        <strong>What Makes Maverick Different</strong>
+        <br />
+        <span className="muted">four innovations that aren&rsquo;t available anywhere else</span>
+      </p>
+      <div className="site-innovations__grid">
         {CARDS.map((card) => (
-          <Card key={card.number} card={card} colorVar={colorVar} />
+          <div key={card.number} className="g2k-card">
+            <p className="site-innovations__number meta">{card.number}</p>
+            <h3>{card.title}</h3>
+            <p className="site-innovations__versus body-sm">{card.versus}</p>
+            <p>{card.body}</p>
+          </div>
         ))}
       </div>
     </div>
