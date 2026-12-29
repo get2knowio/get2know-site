@@ -142,7 +142,7 @@ export async function getCmsProjectDetail(
     slug: project.slug,
     name: project.name,
     summary: project.summary,
-    details: '', // rendered from Lexical via <ProjectLexicalContent>, not this field
+    details: '', // rendered from Lexical via <RichText>, not this field
     tags: (project.tags ?? []).map((t) => t.tag),
     links,
     primaryLink: links.find((l) => l.type === 'primary') ?? null,

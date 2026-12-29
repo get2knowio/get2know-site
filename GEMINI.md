@@ -6,7 +6,7 @@ This project is a personal blog built with Next.js 14, designed as a monorepo. I
 ### Key Technologies
 - **Framework:** Next.js 14 (App Router)
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS, Shadcn UI (@radix-ui primitives)
+- **Styling:** Tailwind CSS on the design tokens in `apps/site-shell/app/styles/tokens.css`
 - **Testing:** Jest (Unit), Playwright (E2E)
 - **Content:** MDX (Markdown + React components)
 

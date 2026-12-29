@@ -1,5 +1,8 @@
 # MDX Component Registry
 
+> **History.** Posts have been written in the CMS since spec 012, and the components on this page
+> were removed with the old look in spec 016. `components/ui/RichText.tsx` draws posts now.
+
 This document describes the available MDX components for use in blog posts.
 
 ## Overview

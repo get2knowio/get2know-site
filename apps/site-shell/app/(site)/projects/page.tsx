@@ -4,8 +4,8 @@
  */
 
 import { getCmsProjectCards } from '@/lib/cms/view-models';
-import ProjectCard from '@/components/projects/ProjectCard';
-import ProjectEmptyState from '@/components/projects/ProjectEmptyState';
+import { Card } from '@/components/ui/Card';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo';
 import { deferToRuntimeUnlessStaticExport } from '@/lib/cms/render-mode';
@@ -24,17 +24,26 @@ export default async function ProjectsPage() {
   const projectCards = await getCmsProjectCards();
 
   return (
-    <main className="space-y-6">
-      <h1 className="text-2xl font-bold text-shell-foreground">Open Source Projects</h1>
-      <section aria-label="Projects" className="space-y-4">
+    <div className="g2k-container site-page">
+      <SectionHeading as="h1" title="Open Source Projects" />
+      <section aria-label="Projects" className="mt-[var(--space-7)]">
         {projectCards.length === 0 ? (
-          <ProjectEmptyState />
+          <p className="g2k-empty">No projects yet. Check back soon!</p>
         ) : (
-          projectCards.map((project) => (
-            <ProjectCard key={project.slug} project={project} />
-          ))
+          <div className="site-grid">
+            {projectCards.map((project) => (
+              <Card
+                key={project.slug}
+                as="h2"
+                href={project.href}
+                title={project.name}
+                text={project.summary}
+                tags={project.tags}
+              />
+            ))}
+          </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal blog built with Next.js 14 (App Router) as a monorepo. The main application lives in `apps/site-shell/` with content stored separately in `content/`.
 
-**Key Technologies:** Next.js 14, TypeScript (strict mode), Tailwind CSS, Shadcn UI (@radix-ui), MDX for blog posts, Jest + Playwright for testing.
+**Key Technologies:** Next.js 14, TypeScript (strict mode), Tailwind CSS on the design tokens in `app/styles/tokens.css`, Jest + Playwright for testing.
 
 ## Commands
 
@@ -44,20 +44,24 @@ Blog posts use folder-based slugs: `content/blog/{slug}/index.md` → `/blog/{sl
 The MDX pipeline (`lib/mdx/`) handles:
 - Frontmatter parsing with Zod validation (`parser.ts`, `validator.ts`)
 - Hero image processing with blur placeholders (`image-loader.ts`)
-- Component registration for MDX (`blog-post-components.tsx`)
 
 ### Key Lib Modules
 - `lib/mdx/loader.ts` - Post loading and index generation
 - `lib/seo/` - SEO metadata generation
 - `lib/merch/` - Merchandise data loading
 - `lib/projects/` - Projects data loading
-- `lib/design-tokens.ts` - Theming constants
+- `lib/design/project-palette.ts` - The ten project colors
 
 ### Component Organization
-- `components/ui/` - Shadcn UI primitives
-- `components/mdx/` - MDX-specific components (PlaylistEmbed, etc.)
-- `components/blog/` - Blog listing and display
-- `components/blog-post/` - Individual post rendering
+- `components/ui/` - Shared parts, one each: logo, heading, button, card, badge, code, diagram, rich text
+- `components/site/` - The frame around every page: menu, theme button, footer
+- `components/blog/`, `components/blog-post/`, `components/projects/` - What is on each kind of page
+- `components/admin/` - The CMS's own screens, which have their own styles
+
+### Design
+- `app/styles/tokens.css` is the only place a color is written. Tailwind's own palette is off.
+- `app/globals.css` styles the shared parts (`g2k-`) and the page layouts (`site-`).
+- `get2know/DESIGN_SYSTEM.md` has the rules. `tests/unit/design-tokens.test.ts` checks most of them.
 
 ## Important Notes
 
@@ -69,7 +73,7 @@ The MDX pipeline (`lib/mdx/`) handles:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/013-project-fields/plan.md` (active feature: project fields in the CMS, step 1
-of the redesign; adds fields, a private Artwork library, What's next and About to the
-self-hosted Payload CMS from `specs/012-payload-cms-migration/plan.md`).
+`specs/016-new-look/plan.md` (active feature: the new look and shared parts, step 4
+of the redesign; colors, fonts, menu, footer and both themes, on the `redesign` branch
+until launch. The CMS it is built from is in `specs/012-payload-cms-migration/plan.md`).
 <!-- SPECKIT END -->

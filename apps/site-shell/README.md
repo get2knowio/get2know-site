@@ -5,7 +5,7 @@ Persistent header, navigation, footer, and placeholder routes for the Get2Know m
 ## Stack
 
 - **Framework:** Next.js 14 App Router + React 18
-- **Styling:** Tailwind CSS with custom CSS tokens
+- **Styling:** Tailwind CSS on design tokens (see `get2know/DESIGN_SYSTEM.md`)
 - **Tooling:** TypeScript (strict), ESLint flat config, Prettier (with Tailwind plugin)
 - **Testing:** Jest + Testing Library, Playwright (Chromium/Firefox/WebKit)
 - **APIs:** `/api/navigation`, `/api/metadata`, `/api/placeholders/[slug]`
@@ -103,8 +103,8 @@ IMPORT_ONLY=posts npm run -w apps/site-shell import-content
 npm run -w apps/site-shell prune-media           # drop media orphaned by a re-import
 ```
 
-`lib/mdx/**` and `components/mdx/**` are still in use — the CMS render path and
-the SEO/image helpers depend on them.
+`lib/mdx/**` is still in use — the import script and the SEO/image helpers depend
+on it.
 
 ```
 content/blog/<slug>/index.mdx   # migration source (not served)
@@ -112,8 +112,8 @@ content/images/<slug>/          # hero/inline images referenced by frontmatter
 
 apps/site-shell/
 ├── lib/mdx/                    # frontmatter parsing, image loading, shared types
-├── components/mdx/             # MDX component whitelist + renderer
-├── components/blog-post/       # Lexical renderer for CMS bodies
+├── components/ui/RichText.tsx  # draws the CMS's rich text
+├── components/blog-post/       # one post's page
 └── app/(site)/blog/[slug]/     # the served post route (CMS-backed)
 ```
 

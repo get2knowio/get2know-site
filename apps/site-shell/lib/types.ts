@@ -1,6 +1,4 @@
-export type NavigationPath = '/' | '/blog' | '/projects' | '/#gang-of-four';
-
-export type NavigationIconName = 'house' | 'book-open' | 'folder-kanban' | 'shopping-bag';
+export type NavigationPath = '/projects' | '/blog' | `https://${string}`;
 
 export type NavigationLink = {
   label: string;
@@ -8,8 +6,6 @@ export type NavigationLink = {
   description?: string;
   order: number;
   isPrimary: boolean;
-  disabled?: boolean;
-  iconName?: NavigationIconName;
 };
 
 export type SiteMetadata = {
@@ -25,13 +21,11 @@ export type SiteMetadata = {
 export type FooterLink = {
   label: string;
   href: string;
-  ariaLabel?: string;
 };
 
 export type FooterContent = {
   text: string;
-  links: FooterLink[];
-  social?: FooterLink[];
+  groups: { title: string; links: FooterLink[] }[];
 };
 
 export type PlaceholderLayoutSlotId = 'hero' | 'body-grid' | 'callout' | 'footer';

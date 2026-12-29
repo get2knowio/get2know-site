@@ -18,6 +18,10 @@ const config: PlaywrightTestConfig = {
   reporter: [['list'], ['html', { outputFolder: 'tests/e2e/playwright-report', open: 'never' }]],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://${HOST}:${PORT}`,
+    // For a machine that already has a Chromium and can't download another.
+    ...(process.env.PLAYWRIGHT_CHROMIUM
+      ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM } }
+      : {}),
     trace: 'on-first-retry',
     video: 'on-first-retry',
   },
@@ -35,12 +39,17 @@ const config: PlaywrightTestConfig = {
       use: { ...devices['Desktop Safari'] },
     },
   ],
-  webServer: {
-    command: `npm run dev -- --hostname ${HOST} --port ${PORT}`,
-    url: `http://${HOST}:${PORT}`,
-    timeout: 120_000,
-    reuseExistingServer: !process.env.CI,
-  },
+  // An address from outside means the site is already running somewhere.
+  ...(process.env.PLAYWRIGHT_BASE_URL
+    ? {}
+    : {
+        webServer: {
+          command: `npm run dev -- --hostname ${HOST} --port ${PORT}`,
+          url: `http://${HOST}:${PORT}`,
+          timeout: 120_000,
+          reuseExistingServer: !process.env.CI,
+        },
+      }),
 };
 
 if (process.env.CI) {
