@@ -3,7 +3,7 @@
 import { Button } from '@payloadcms/ui/elements/Button';
 import React from 'react';
 
-import { collectionNoun, relativeTime } from '../../lib/admin/format';
+import { collectionNoun, editPath, relativeTime } from '../../lib/admin/format';
 import type { PendingItem, PendingSummary } from '../../lib/publish-queue/pending';
 
 /**
@@ -20,13 +20,15 @@ import type { PendingItem, PendingSummary } from '../../lib/publish-queue/pendin
  * without a dashboard reload.
  */
 
-const KIND_LABEL: Record<PendingItem['kind'], string> = {
-  new: 'Never published',
-  changed: 'Edited since live',
+/** Nothing records whether a post was ever public, so its label doesn't say. */
+const kindLabel = ({ kind, collection }: PendingItem): string => {
+  if (kind === 'changed') return 'Edited since live';
+  if (kind === 'withdrawn') return 'Taken down';
+  return collection === 'projects' ? 'Never announced' : 'Not on the site';
 };
 
-const KindBadge = ({ kind }: { kind: PendingItem['kind'] }) => (
-  <span className={`g2k-state g2k-state--${kind}`}>{KIND_LABEL[kind]}</span>
+const KindBadge = ({ item }: { item: PendingItem }) => (
+  <span className={`g2k-state g2k-state--${item.kind}`}>{kindLabel(item)}</span>
 );
 
 export const PendingPublishPanel = () => {
@@ -82,7 +84,7 @@ export const PendingPublishPanel = () => {
   if (summary && summary.counts.total === 0) {
     return (
       <p className="g2k-pending g2k-pending--clear">
-        Everything is published. The site matches what you see here.
+        Nothing is waiting to be published.
       </p>
     );
   }
@@ -96,7 +98,7 @@ export const PendingPublishPanel = () => {
           </h2>
           <p className="g2k-pending__hint">
             Saved in the CMS but not on get2know.io yet. Publish edits updates pages that are
-            already live; a brand-new draft goes out only when you tick it.
+            already live. Anything that isn&apos;t live goes out only when you tick it.
           </p>
         </div>
         {summary && summary.counts.changed > 0 && (
@@ -122,9 +124,9 @@ export const PendingPublishPanel = () => {
           <ul className="g2k-pending__list">
             {summary.items.map((item) => (
               <li key={key(item)}>
-                {/* Only never-published docs are selectable: publishing those
-                    is a first-time reveal, so it takes a deliberate tick. */}
-                {item.kind === 'new' ? (
+                {/* Only entries that aren't live are selectable: publishing one
+                    reveals it, so it takes a deliberate tick. */}
+                {item.kind !== 'changed' ? (
                   <input
                     aria-label={`Include ${item.title} in the next publish`}
                     checked={selected.has(key(item))}
@@ -141,11 +143,11 @@ export const PendingPublishPanel = () => {
                 )}
                 <a
                   className="g2k-pending__doc"
-                  href={`/admin/collections/${item.collection}/${String(item.id)}`}
+                  href={editPath(item.collection, item.id)}
                 >
                   {item.title}
                 </a>
-                <KindBadge kind={item.kind} />
+                <KindBadge item={item} />
                 <span className="g2k-pending__meta">
                   {collectionNoun(item.collection)}, edited {relativeTime(item.editedAt)}
                 </span>

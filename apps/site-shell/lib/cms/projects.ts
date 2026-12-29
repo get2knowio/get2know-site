@@ -1,6 +1,7 @@
 import type { Project } from '@/payload-types';
 
 import { getCms } from './payload';
+import { readPublishedIds, withPublishedLinks } from './published-links';
 
 /** Published projects, ordered by `order` asc then name (contracts/content-model.md). */
 export async function getPublishedProjects(): Promise<Project[]> {
@@ -13,7 +14,7 @@ export async function getPublishedProjects(): Promise<Project[]> {
     limit: 0,
     pagination: false,
   });
-  return docs;
+  return withPublishedLinks(docs, await readPublishedIds(cms));
 }
 
 /**
@@ -33,7 +34,9 @@ export async function getProjectBySlug(slug: string, draft = false): Promise<Pro
     limit: 1,
     pagination: false,
   });
-  return docs[0] ?? null;
+  const doc = docs[0] ?? null;
+  // A preview is only for someone signed in, so it keeps links to other drafts.
+  return doc && !draft ? withPublishedLinks(doc, await readPublishedIds(cms)) : doc;
 }
 
 export async function getProjectSlugs(): Promise<string[]> {

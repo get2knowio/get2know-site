@@ -5,12 +5,14 @@ import { publishedOrAuth } from './access/published';
 import { CodeBlock } from './blocks/Code';
 import { ProjectDiagramBlock } from './blocks/ProjectDiagram';
 import {
+  projectAnnouncingFields,
   projectFilingFields,
   projectLookFields,
   projectPageFields,
 } from './fields/project-page';
 import { slugField } from './fields/slug';
-import { onPublish } from './hooks/publish';
+import { assistantsSaveDrafts, keepAnnouncedDate, ownerDeletes } from './hooks/owner-publishes';
+import { onDelete, onPublish, rememberPublicCopy } from './hooks/publish';
 import { tidyRelatedProjects } from './hooks/related-projects';
 import { livePreviewUrl, previewButtonUrl } from './preview';
 
@@ -39,7 +41,14 @@ export const Projects: CollectionConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { beforeValidate: [tidyRelatedProjects], afterChange: [onPublish] },
+  hooks: {
+    beforeOperation: [assistantsSaveDrafts],
+    beforeValidate: [tidyRelatedProjects],
+    beforeChange: [rememberPublicCopy, keepAnnouncedDate],
+    afterChange: [onPublish],
+    beforeDelete: [ownerDeletes],
+    afterDelete: [onDelete],
+  },
   // Layout only: unnamed tabs, rows and collapsibles are presentational in
   // Payload (no effect on the stored shape or the DB schema).
   fields: [
@@ -197,6 +206,7 @@ export const Projects: CollectionConfig = {
       },
     },
     ...projectFilingFields,
+    ...projectAnnouncingFields,
     {
       type: 'collapsible',
       label: 'Current site only',

@@ -2,7 +2,7 @@ import type { GlobalConfig } from 'payload';
 
 import { publishedOrAuth } from '../collections/access/published';
 import { validLinkUrl } from '../collections/fields/link-url';
-import { onPublishGlobal } from '../collections/hooks/publish';
+import { onPublishGlobal, rememberPublicGlobal } from '../collections/hooks/publish';
 
 /**
  * The last tab on the new homepage, always there after the projects (spec 013,
@@ -18,7 +18,7 @@ export const WhatsNext: GlobalConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { afterChange: [onPublishGlobal] },
+  hooks: { beforeChange: [rememberPublicGlobal], afterChange: [onPublishGlobal] },
   fields: [
     {
       name: 'headline',

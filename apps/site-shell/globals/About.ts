@@ -3,7 +3,7 @@ import type { Field, GlobalConfig } from 'payload';
 import { publishedOrAuth } from '../collections/access/published';
 import { validLinkUrl } from '../collections/fields/link-url';
 import { rowLabel } from '../collections/fields/row-label';
-import { onPublishGlobal } from '../collections/hooks/publish';
+import { onPublishGlobal, rememberPublicGlobal } from '../collections/hooks/publish';
 
 const familyBlurb = (name: string, label: string): Field => ({
   name,
@@ -34,7 +34,7 @@ export const About: GlobalConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { afterChange: [onPublishGlobal] },
+  hooks: { beforeChange: [rememberPublicGlobal], afterChange: [onPublishGlobal] },
   fields: [
     {
       type: 'tabs',

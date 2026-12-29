@@ -3,62 +3,22 @@
 import Link from 'next/link';
 import { Code2, Zap, Settings, Radio } from 'lucide-react';
 
-type ProjectStatus = 'ready' | 'in-progress' | 'coming-soon';
+import type { FeaturedProject, FeaturedStatus } from '@/lib/projects/featured';
 
-const statusConfig: Record<ProjectStatus, { label: string; opacity: number }> = {
+const icons = { code: Code2, zap: Zap, settings: Settings, radio: Radio };
+
+const statusConfig: Record<FeaturedStatus, { label: string; opacity: number }> = {
   'ready': { label: 'Give it a Try!', opacity: 1 },
   'in-progress': { label: 'In Progress', opacity: 0.85 },
   'coming-soon': { label: 'Coming Soon', opacity: 0.7 },
 };
 
-const projects = [
-  {
-    id: 'remo',
-    name: 'Remo',
-    slug: 'remo',
-    description: 'Automated cloud dev server provisioning with DevContainers and persistent sessions.',
-    color: 'g2k-teal',
-    glowColor: 'rgba(var(--g2k-teal), 0.3)',
-    icon: Code2,
-    tags: ['Ansible', 'Hetzner', 'DevContainers'],
-    status: 'ready' as ProjectStatus,
-  },
-  {
-    id: 'maverick',
-    name: 'Maverick',
-    slug: 'maverick',
-    description: 'AI-powered development workflow orchestration using autonomous Claude agents.',
-    color: 'g2k-brass',
-    glowColor: 'rgba(var(--g2k-brass), 0.3)',
-    icon: Settings,
-    tags: ['Python', 'Claude AI', 'CLI'],
-    status: 'in-progress' as ProjectStatus,
-  },
-  {
-    id: 'deacon',
-    name: 'Deacon',
-    slug: 'deacon',
-    description: 'Fast, lightweight Rust implementation of the DevContainer CLI.',
-    color: 'g2k-robot-delta',
-    glowColor: 'rgba(var(--g2k-robot-delta), 0.3)',
-    icon: Zap,
-    tags: ['Rust', 'DevContainers', 'CLI'],
-    status: 'in-progress' as ProjectStatus,
-  },
-  {
-    id: 'newcleus',
-    name: 'Newcleus',
-    slug: 'newcleus',
-    description: "It's a wiki wiki wiki wiki...",
-    color: 'g2k-coral',
-    glowColor: 'rgba(var(--g2k-coral), 0.3)',
-    icon: Radio,
-    tags: ['Node.js', 'TypeScript'],
-    status: 'coming-soon' as ProjectStatus,
-  },
-];
+const COUNT = ['', 'One', 'Two', 'Three', 'Four'];
 
-export function FeaturedProjects() {
+/** The cards to show, already narrowed to published projects by the page. */
+export function FeaturedProjects({ projects }: { projects: FeaturedProject[] }) {
+  if (projects.length === 0) return null;
+  const isWholeGang = projects.length === 4;
   return (
     <section
       id="gang-of-four"
@@ -73,17 +33,19 @@ export function FeaturedProjects() {
           className="font-brand text-3xl md:text-4xl mb-3"
           style={{ color: 'hsl(var(--g2k-fg-primary))' }}
         >
-          The Gang of Four
+          {isWholeGang ? 'The Gang of Four' : 'Featured projects'}
         </h2>
         <p className="text-g2k-fg-secondary max-w-2xl mx-auto">
-          Four open source projects, each with their own personality. Click to explore the workshops where ideas come to life.
+          {projects.length === 1
+            ? 'An open source project with its own personality. Click to explore the workshop where ideas come to life.'
+            : `${COUNT[projects.length] ?? projects.length} open source projects, each with their own personality. Click to explore the workshops where ideas come to life.`}
         </p>
       </div>
 
       {/* Project grid */}
       <div className="grid gap-5 md:grid-cols-2 lg:gap-6">
         {projects.map((project, index) => {
-          const Icon = project.icon;
+          const Icon = icons[project.icon];
           const status = statusConfig[project.status];
           return (
             <Link

@@ -24,6 +24,7 @@ const STATE_LABEL: Record<LiveState, string> = {
   live: 'Live',
   changed: 'Live, edits not published',
   new: 'Draft',
+  withdrawn: 'Taken down',
 };
 
 const PROJECT_STATUS: Record<string, string> = {

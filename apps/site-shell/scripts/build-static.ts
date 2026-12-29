@@ -23,16 +23,21 @@ import { cpSync, existsSync, renameSync, rmSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+import type { Payload } from 'payload';
+
 import { SERVER_DIST_DIR, STATIC_DIST_DIR } from '../lib/build/dist-dirs.mjs';
 import {
   findOversizedMedia,
   formatKb,
   mediaDirTotals,
   oversizedMediaMessage,
-  pruneExportMediaOriginals,
+  pruneUnusedMedia,
   recompressOversizedMedia,
 } from '../lib/build/prune-export-media';
 import { removePrivateArtwork } from '../lib/build/private-artwork';
+import { checkSite } from '../lib/site-update/check';
+import { filesUsedBy, readPublishedEntries, readSiteContent, SITE_COLLECTIONS } from '../lib/site-update/content';
+import { clearReport, EXIT_STOPPED, writeReport } from '../lib/site-update/report';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Server-only artifacts, each stashed at a sibling path for the build.
@@ -207,8 +212,44 @@ function runNextBuild(): Promise<{ status: number | null; timedOut: boolean }> {
   });
 }
 
+/**
+ * This process's own connection to the CMS, to record what the site is built
+ * from and to check the result (spec 014).
+ */
+async function openCms(): Promise<Payload> {
+  // Anything but production makes Payload push its schema to the database.
+  Object.assign(process.env, { NODE_ENV: 'production' });
+  const [{ getPayload }, { default: config }] = await Promise.all([
+    import('payload'),
+    import('../payload.config'),
+  ]);
+  return getPayload({ config, disableOnInit: true });
+}
+
+/** Does any published page use an uploaded image? */
+async function publishedImagesExist(cms: Payload): Promise<boolean> {
+  for (const collection of SITE_COLLECTIONS) {
+    // Merch pages aren't built from the CMS, so its images may go unused.
+    if (collection === 'merch') continue;
+    const { docs } = await cms.find({
+      collection,
+      depth: 1,
+      pagination: false,
+      where: { _status: { equals: 'published' } },
+    });
+    if ([...filesUsedBy(docs).values()].some((file) => file.source === 'media')) return true;
+  }
+  return false;
+}
+
 try {
   recoverLeftovers();
+
+  // The deploy step refuses to run without a fresh report, so an update that
+  // stops anywhere below can't be sent by hand either.
+  clearReport(appRoot);
+  const cms = await openCms();
+  const entries = await readPublishedEntries(cms);
 
   for (const { label, dir, stash } of serverOnlyRoutes) {
     if (!existsSync(dir)) continue;
@@ -238,8 +279,7 @@ try {
     moveDir(distDir, outDir);
     console.log(`build:static — export normalized to ${path.relative(appRoot, outDir)}/`);
 
-    // First, before anything that could fail: artwork may belong to a project
-    // that hasn't been announced (spec 013, FR-004).
+    // Artwork may belong to a project that hasn't been announced (spec 013, FR-004).
     const artwork = removePrivateArtwork(outDir);
     if (artwork > 0) {
       console.log(`build:static — kept ${artwork} private artwork file(s) out of the export.`);
@@ -257,14 +297,12 @@ try {
       `build:static — out/media before optimization: ${before.files} file(s), ${formatKb(before.bytes)}.`,
     );
 
-    // 1. Next copies public/media into the export verbatim; drop the full-size
-    //    originals that nothing references.
-    const pruned = pruneExportMediaOriginals(outDir);
-    if (pruned?.skipped) {
-      console.warn(`build:static — media prune skipped: ${pruned.skipped}`);
-    } else if (pruned) {
+    // 1. Next copies public/media into the export verbatim; keep only what a
+    //    published page uses (spec 014, FR-001).
+    const pruned = pruneUnusedMedia(outDir, await publishedImagesExist(cms));
+    if (pruned) {
       console.log(
-        `build:static — pruned ${pruned.removed.length} original(s) from out/media ` +
+        `build:static — pruned ${pruned.removed.length} unused image(s) from out/media ` +
           `(${formatKb(pruned.removedBytes)} saved); ${pruned.kept.length} file(s) kept, ` +
           `${formatKb(pruned.keptBytes)}.`,
       );
@@ -303,11 +341,32 @@ try {
     if (oversized.length > 0) {
       throw new Error(oversizedMediaMessage(oversized, undefined, recompressed.attempts));
     }
+
+    // Last, over the files exactly as they would be sent: nothing about a
+    // project that hasn't been announced may be in them (spec 014). The CMS is
+    // read again, because something may have been taken down during the build.
+    const mediaDir = process.env.PAYLOAD_MEDIA_DIR ?? path.join(appRoot, 'public', 'media');
+    const checkStarted = Date.now();
+    const findings = checkSite(outDir, await readSiteContent(cms, mediaDir));
+    const seconds = ((Date.now() - checkStarted) / 1000).toFixed(1);
+    writeReport(appRoot, { entries, findings });
+    if (findings.length > 0) {
+      // No names here: the log can be read by people the dashboard can't (FR-021).
+      console.error(
+        `build:static — stopped: the finished site shows ${findings.length} thing(s) that are not public ` +
+          `(checked in ${seconds}s). The live site is unchanged; the CMS dashboard says what and where.`,
+      );
+      rmSync(outDir, { recursive: true, force: true });
+      process.exit(EXIT_STOPPED);
+    }
+    console.log(`build:static — nothing unannounced in the finished site (checked in ${seconds}s).`);
   }
 
   process.exit(result.status ?? 1);
 } catch (err) {
   restore();
+  // An export that didn't get through every step above must not be sent.
+  rmSync(outDir, { recursive: true, force: true });
   console.error('build:static failed:', err);
   process.exit(1);
 }

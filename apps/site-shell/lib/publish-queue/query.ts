@@ -2,7 +2,7 @@
  * query.ts — the Payload half of the publish queue (see pending.ts for what
  * "pending" means and why the list view can't show it).
  */
-import type { CollectionSlug, Payload, PayloadRequest } from 'payload';
+import type { CollectionSlug, GlobalSlug, Payload, PayloadRequest } from 'payload';
 
 import {
   classifyPending,
@@ -31,16 +31,52 @@ export function draftEnabledCollections(payload: Payload): CollectionSlug[] {
     .map((collection) => collection.config.slug);
 }
 
-/** Every doc across the content collections with unpublished changes. */
+/** Single items that can be published, such as What's next and About. */
+export function draftEnabledGlobals(payload: Payload): { slug: GlobalSlug; label: string }[] {
+  return payload.config.globals
+    .filter((global) => Boolean(global.versions?.drafts))
+    .map((global) => ({
+      slug: global.slug,
+      label: typeof global.label === 'string' ? global.label : global.slug,
+    }));
+}
+
+/** Everything with unpublished changes: posts, projects, merch and the single items. */
 export async function getPendingPublish(
   payload: Payload,
   req?: PayloadRequest,
 ): Promise<PendingSummary> {
   const collections = draftEnabledCollections(payload);
-  const perCollection = await Promise.all(
-    collections.map((collection) => pendingForCollection(payload, collection, req)),
-  );
+  const perCollection = await Promise.all([
+    ...collections.map((collection) => pendingForCollection(payload, collection, req)),
+    ...draftEnabledGlobals(payload).map((global) => pendingForGlobal(payload, global, req)),
+  ]);
   return summarizePending(perCollection.flat());
+}
+
+/** A single item's queue entry. Its slug stands in for both collection and id. */
+async function pendingForGlobal(
+  payload: Payload,
+  { slug, label }: { slug: GlobalSlug; label: string },
+  req?: PayloadRequest,
+): Promise<PendingItem[]> {
+  const { docs } = await payload.findGlobalVersions({
+    slug,
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    sort: '-updatedAt',
+    ...(req ? { req } : {}),
+  });
+  const latest = docs[0] as { updatedAt: string; version: { _status?: string } } | undefined;
+  if (!latest || latest.version._status !== 'draft') return [];
+
+  const main = (await payload.findGlobal({ slug, depth: 0, ...(req ? { req } : {}) })) as Partial<MainDoc>;
+  return classifyPending(
+    slug,
+    [{ parent: slug, updatedAt: latest.updatedAt, version: { _status: 'draft', title: label } }],
+    [{ id: slug, ...(main._status ? { _status: main._status } : {}), ...(main.updatedAt ? { updatedAt: main.updatedAt } : {}) }],
+  );
 }
 
 async function pendingForCollection(
@@ -117,8 +153,21 @@ export async function publishDocs(
   // Sequential on purpose: each publish writes and then triggers the pipeline.
   // Firing them in parallel buys nothing (the build coalesces anyway) and makes
   // a partial failure harder to report accurately.
+  const globals = draftEnabledGlobals(payload);
   for (const target of targets) {
     try {
+      const global = globals.find(({ slug }) => slug === target.collection);
+      if (global) {
+        await payload.updateGlobal({
+          slug: global.slug,
+          // The type covers every single item, drafts or not.
+          data: { _status: 'published' } as Record<string, unknown>,
+          draft: false,
+          ...(req ? { req } : {}),
+        });
+        result.published.push(target);
+        continue;
+      }
       await payload.update({
         // The slug arrives as a string from JSON; it is checked against the
         // live queue before reaching here, so it is a real collection.

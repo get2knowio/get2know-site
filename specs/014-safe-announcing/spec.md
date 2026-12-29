@@ -2,7 +2,7 @@
 
 **Feature Branch**: `014-safe-announcing`
 **Created**: 2026-12-28
-**Status**: Draft
+**Status**: Built, not yet on the live CMS
 **Input**: User description: "Write the step 2 spec". Step 2 of the redesign build plan: publishing a project is how it is announced, and until then nothing about it reaches the public site.
 
 ## Overview

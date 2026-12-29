@@ -67,6 +67,17 @@ describe('classifyPending', () => {
     expect(items[0]).not.toHaveProperty('publishedAt');
   });
 
+  it('tells a project that was taken down from one that was never announced', () => {
+    const version = (announcedAt: string | null) => ({
+      parent: 1,
+      updatedAt: '2026-09-02T00:00:00Z',
+      version: { _status: 'draft', name: 'Lantern', announcedAt },
+    });
+    const main = [{ id: 1, _status: 'draft' }];
+    expect(classifyPending('projects', [version(null)], main)[0]?.kind).toBe('new');
+    expect(classifyPending('projects', [version('2026-08-01T00:00:00Z')], main)[0]?.kind).toBe('withdrawn');
+  });
+
   it('ignores a draft version older than what is already live', () => {
     // Guards against trusting the `latest` flag alone: if the live version
     // already carries these edits, the doc is not pending and must not be
@@ -131,11 +142,11 @@ describe('summarizePending', () => {
       ),
     ]);
 
-    expect(summary.counts).toEqual({ total: 3, changed: 2, new: 1 });
+    expect(summary.counts).toEqual({ total: 3, changed: 2, new: 1, withdrawn: 0 });
     expect(summary.items.map((i) => i.collection)).toEqual(['projects', 'posts', 'merch']);
   });
 
   it('reports an empty queue as zero rather than omitting counts', () => {
-    expect(summarizePending([]).counts).toEqual({ total: 0, changed: 0, new: 0 });
+    expect(summarizePending([]).counts).toEqual({ total: 0, changed: 0, new: 0, withdrawn: 0 });
   });
 });
