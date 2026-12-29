@@ -15,8 +15,10 @@ import { Posts } from './collections/Posts';
 import { Projects } from './collections/Projects';
 import { Users } from './collections/Users';
 import { pendingPublishEndpoint, publishPendingEndpoint } from './endpoints/pending-publish';
-import { publishStatusEndpoint } from './endpoints/publish-status';
+import { publishStatusEndpoint, updateSiteEndpoint } from './endpoints/publish-status';
+import { resumeSiteUpdate } from './collections/hooks/publish';
 import { About } from './globals/About';
+import { SiteUpdate } from './globals/SiteUpdate';
 import { WhatsNext } from './globals/WhatsNext';
 import { quietForeignBearerTokens } from './lib/auth/oauth-token-noise';
 
@@ -107,10 +109,21 @@ export default buildConfig({
   },
   // Order is nav order: the things you write first, account settings last.
   collections: [Posts, Projects, Media, Artwork, Merch, Users],
-  globals: [WhatsNext, About],
+  globals: [WhatsNext, About, SiteUpdate],
   // Operational visibility for the publish pipeline (#63) — a wedged build used
   // to be indistinguishable from an idle one without SSH and /proc.
-  endpoints: [publishStatusEndpoint, pendingPublishEndpoint, publishPendingEndpoint],
+  endpoints: [publishStatusEndpoint, updateSiteEndpoint, pendingPublishEndpoint, publishPendingEndpoint],
+  // Pick up a site update that a restart cut off (spec 014, FR-015). Only in the
+  // running server: scripts and builds load this config too. The container's
+  // health check reaches the API within seconds of a start, which is when
+  // Payload runs this.
+  onInit: async (payload) => {
+    const isServer =
+      process.env.NEXT_RUNTIME === 'nodejs' &&
+      process.env.STATIC_EXPORT !== '1' &&
+      process.env.NEXT_PHASE !== 'phase-production-build';
+    if (isServer) await resumeSiteUpdate(payload);
+  },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   serverURL,
@@ -162,7 +175,11 @@ export default buildConfig({
     mcpPlugin({
       collections: {
         posts: { enabled: { find: true, create: true, update: true }, description: 'Blog posts' },
-        projects: { enabled: { find: true, create: true, update: true }, description: 'Portfolio projects' },
+        projects: {
+          enabled: { find: true, create: true, update: true },
+          description:
+            'Portfolio projects. Whatever you create or change here is saved as a draft: only the site owner can publish a project, take it down or delete it. Never mention an unpublished project in a post.',
+        },
         media: { enabled: { find: true }, description: 'Uploaded media (read-only)' },
       },
       // Admin presentation only: file the API keys with the other settings

@@ -8,12 +8,13 @@
  * 2752×1536 hero at 3.6 MB against a 247 KB `large`).
  *
  * With `resolveMedia` now pointing `src` at the widest generated variant
- * (lib/cms/media.ts), nothing in the rendered HTML links the originals, so they
- * can be dropped from `out/` after the export.
+ * (lib/cms/media.ts), nothing in the rendered HTML links the originals. They are
+ * dropped from `out/` after the export, along with every other image that no
+ * published page uses (spec 014, FR-001).
  *
  * The pass runs in three ordered steps:
  *
- *   1. prune       — delete unreferenced full-size originals
+ *   1. prune       — delete every image that no page references
  *   2. recompress  — re-encode whatever is STILL oversized, in place
  *   3. assert      — fail the build if anything is oversized even so
  *
@@ -48,14 +49,6 @@ import sharp from 'sharp';
  */
 export const MAX_EXPORTED_MEDIA_BYTES = 500 * 1024;
 
-/**
- * Payload names a generated variant `<original-basename>-<width>x<height>.<ext>`
- * — and the extension can differ from the original's (a PNG uploaded as
- * `hero-12.jpg` yields `hero-12-1024x572.png`), so the suffix is the only
- * reliable marker.
- */
-const VARIANT_SUFFIX = /^(.+)-\d+x\d+$/;
-
 /** Text artifacts in `out/` that can carry a `/media/...` reference. */
 const TEXT_EXTENSIONS = new Set([
   '.html',
@@ -81,12 +74,6 @@ export interface PruneResult {
   /** Basenames left in place. */
   kept: string[];
   keptBytes: number;
-  /** Set when nothing was deleted because the reference scan looked untrustworthy. */
-  skipped?: string;
-}
-
-function stripExtension(filename: string): string {
-  return filename.slice(0, filename.length - path.extname(filename).length);
 }
 
 function walkFiles(dir: string, onFile: (absolute: string) => void, skip?: string): void {
@@ -105,11 +92,16 @@ function walkFiles(dir: string, onFile: (absolute: string) => void, skip?: strin
  * Every `/media/<file>` referenced by the exported HTML/JSON/CSS/JS, as bare
  * filenames. Query strings, fragments and percent-encoding are normalized away
  * so the result can be compared against directory entries directly.
+ *
+ * `filenames` are the images on disk. The pattern stops at a space or a
+ * parenthesis, which an uploaded file's name can hold, so those are looked for
+ * by their whole name.
  */
-export function collectReferencedMedia(outDir: string): Set<string> {
+export function collectReferencedMedia(outDir: string, filenames: readonly string[] = []): Set<string> {
   const referenced = new Set<string>();
   const mediaDir = path.join(outDir, 'media');
   if (!existsSync(outDir)) return referenced;
+  const unusual = filenames.filter((name) => /[^\w.-]/.test(name));
 
   walkFiles(
     outDir,
@@ -131,6 +123,10 @@ export function collectReferencedMedia(outDir: string): Set<string> {
         // register the wrong basename.
         referenced.add(path.posix.basename(decoded));
       }
+      for (const name of unusual) {
+        const spellings = [name, encodeURI(name), encodeURIComponent(name), name.replace(/&/g, '&amp;')];
+        if (spellings.some((spelling) => contents.includes(`/media/${spelling}`))) referenced.add(name);
+      }
     },
     // Skip the image files themselves: binary, and never a source of references.
     mediaDir,
@@ -140,43 +136,17 @@ export function collectReferencedMedia(outDir: string): Set<string> {
 }
 
 /**
- * Basenames in `filenames` that are full-size originals — i.e. some other entry
- * is one of THEIR generated variants.
+ * Delete every image in `<outDir>/media` that no page references, original or
+ * resized (spec 014, FR-001). Next copies the whole image folder into the
+ * export, so without this an image of an unannounced project would go out with
+ * the next update, under a name anyone could guess.
  *
- * Deriving it this way, rather than by pattern-matching a file's own name, is
- * what keeps `deacon_banner-1.jpg` (an original, deduplicated on upload) apart
- * from `deacon_banner-1024x576.jpg` (a variant of `deacon_banner.jpg`). Only the
- * former has variants of its own on disk.
+ * If the scan finds no reference at all, either no published page has an image
+ * or the scan is broken. `expectImages` says which: with images expected this
+ * throws, because deleting them all would break the site, and keeping them all
+ * would publish what no page shows.
  */
-export function findOriginals(filenames: readonly string[]): Set<string> {
-  const variantBases = new Set<string>();
-  for (const name of filenames) {
-    const base = VARIANT_SUFFIX.exec(stripExtension(name))?.[1];
-    if (base) variantBases.add(base);
-  }
-  const originals = new Set<string>();
-  for (const name of filenames) {
-    if (variantBases.has(stripExtension(name))) originals.add(name);
-  }
-  return originals;
-}
-
-/**
- * Delete the full-size originals from `<outDir>/media`, keeping every variant.
- *
- * Two independent conditions must BOTH hold before a file is removed: it has
- * generated variants of its own (so it is an original, not a variant), and no
- * exported artifact references it. The reference check is the real safety net —
- * anything the HTML still points at survives regardless of how it is named, so a
- * misjudged filename can degrade the saving but cannot break the site.
- *
- * If the scan finds no `/media/` references at all the whole step is skipped:
- * that means the scan itself is broken (or the export is empty), and deleting on
- * the strength of a scan we don't trust is exactly how `out/` would ship
- * half-pruned. The caller's size assertion then still runs, so an export full of
- * untouched originals fails loudly rather than silently.
- */
-export function pruneExportMediaOriginals(outDir: string): PruneResult | null {
+export function pruneUnusedMedia(outDir: string, expectImages: boolean): PruneResult | null {
   const mediaDir = path.join(outDir, 'media');
   if (!existsSync(mediaDir)) return null;
 
@@ -186,29 +156,21 @@ export function pruneExportMediaOriginals(outDir: string): PruneResult | null {
   if (filenames.length === 0) return null;
 
   const sizeOf = (name: string): number => statSync(path.join(mediaDir, name)).size;
-  const referenced = collectReferencedMedia(outDir);
-
-  if (referenced.size === 0) {
-    return {
-      removed: [],
-      removedBytes: 0,
-      kept: filenames,
-      keptBytes: filenames.reduce((sum, name) => sum + sizeOf(name), 0),
-      skipped: 'no /media/ references found in the export; refusing to prune',
-    };
+  const referenced = collectReferencedMedia(outDir, filenames);
+  if (referenced.size === 0 && expectImages) {
+    throw new Error('Published pages use images, but none is referenced in the export; refusing to continue.');
   }
 
-  const originals = findOriginals(filenames);
   // Decide everything up front, then delete, so a mid-loop failure can't be
   // caused by the directory shifting under us.
-  const doomed = filenames.filter((name) => originals.has(name) && !referenced.has(name));
+  const doomed = filenames.filter((name) => !referenced.has(name));
   const removedBytes = doomed.reduce((sum, name) => sum + sizeOf(name), 0);
 
   for (const name of doomed) {
     rmSync(path.join(mediaDir, name), { force: true });
   }
 
-  const kept = filenames.filter((name) => !doomed.includes(name));
+  const kept = filenames.filter((name) => referenced.has(name));
   return {
     removed: doomed,
     removedBytes,

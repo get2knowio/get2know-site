@@ -17,6 +17,8 @@
  * ignores SIGTERM.
  */
 
+import { EXIT_LIVE_WITH_WARNING, EXIT_STOPPED } from '../site-update/report';
+
 /** Healthy build measures ~4 minutes; this is a ceiling, not a target. */
 export const DEFAULT_BUILD_TIMEOUT_MS = 20 * 60_000;
 /** Upload + Amplify start-deployment; smaller job, smaller ceiling. */
@@ -24,7 +26,8 @@ export const DEFAULT_DEPLOY_TIMEOUT_MS = 15 * 60_000;
 /** Grace between SIGTERM and SIGKILL on the process group. */
 export const DEFAULT_KILL_GRACE_MS = 30_000;
 
-export type StepOutcome = 'success' | 'failed' | 'timed-out' | 'spawn-error';
+/** `stopped`: the build worked, and the check refused to send it (spec 014). */
+export type StepOutcome = 'success' | 'stopped' | 'failed' | 'timed-out' | 'spawn-error';
 
 export interface StepRecord {
   step: string;
@@ -92,6 +95,20 @@ export interface PublishPipelineDeps {
   buildTimeoutMs?: number;
   deployTimeoutMs?: number;
   killGraceMs?: number;
+  /**
+   * How long to wait before starting, so that several changes made together
+   * share one update, and the save that asked for it has finished.
+   */
+  startDelayMs?: number;
+  /** Told as an update is asked for, starts and ends, to keep a lasting record. */
+  observer?: PipelineObserver;
+}
+
+export interface PipelineObserver {
+  onWaiting: () => Promise<void>;
+  onStart: () => Promise<void>;
+  /** The step that ended the run: the deploy, or whatever went wrong before it. */
+  onFinish: (last: StepRecord) => Promise<void>;
 }
 
 export interface PublishPipeline {
@@ -138,6 +155,8 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
     buildTimeoutMs = DEFAULT_BUILD_TIMEOUT_MS,
     deployTimeoutMs = DEFAULT_DEPLOY_TIMEOUT_MS,
     killGraceMs = DEFAULT_KILL_GRACE_MS,
+    startDelayMs = 0,
+    observer,
   } = deps;
 
   let running = false;
@@ -147,6 +166,18 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
   let queued = 0;
   let lastRun: StepRecord | null = null;
   let lastSuccessAt: number | null = null;
+  let startTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The record is useful but never worth losing an update over. */
+  const tell = async (what: string, call: () => Promise<void>): Promise<void> => {
+    try {
+      await call();
+    } catch (err) {
+      logger.error(
+        `[publish] could not record that the update ${what}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  };
 
   /**
    * Signal the child's whole process group. `-pid` is the group; falling back
@@ -228,6 +259,10 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
       child.on('exit', (code, signal) => {
         if (code === 0) {
           settle('success');
+        } else if (code === EXIT_STOPPED && script === 'build:static') {
+          settle('stopped', 'the finished site mentions something that is not public');
+        } else if (code === EXIT_LIVE_WITH_WARNING && script === 'deploy-static') {
+          settle('success', 'the redirect rules did not update');
         } else if (timedOut) {
           settle('timed-out', `killed after ${formatMs(timeoutMs)}`);
         } else {
@@ -265,14 +300,16 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
     running = true;
     runStartedAt = now();
     logger.log(`[publish] pipeline started (${reason})`);
+    if (observer) await tell('started', observer.onStart);
 
     try {
-      const build = await runStep('build:static', 'build:static', buildTimeoutMs);
-      if (build.outcome === 'success') {
-        await runStep('deploy-static', 'deploy-static', deployTimeoutMs);
+      let last = await runStep('build:static', 'build:static', buildTimeoutMs);
+      if (last.outcome === 'success') {
+        last = await runStep('deploy-static', 'deploy-static', deployTimeoutMs);
       } else {
         logger.error('[publish] static build did not succeed; live site left unchanged');
       }
+      if (observer) await tell('ended', () => observer.onFinish(last));
     } catch (err) {
       // Nothing above rejects today; this is the belt to the finally's braces.
       logger.error(
@@ -293,6 +330,7 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
   };
 
   const request = (reason = 'content publish'): void => {
+    if (observer) void tell('is waiting', observer.onWaiting);
     if (running) {
       queued += 1;
       const age = runStartedAt === null ? 0 : now() - runStartedAt;
@@ -305,7 +343,15 @@ export function createPublishPipeline(deps: PublishPipelineDeps): PublishPipelin
       );
       return;
     }
-    void run(reason);
+    if (startDelayMs === 0) {
+      void run(reason);
+      return;
+    }
+    if (startTimer) return;
+    startTimer = setTimeout(() => {
+      startTimer = undefined;
+      void run(reason);
+    }, startDelayMs);
   };
 
   const status = (): PublishStatus => ({

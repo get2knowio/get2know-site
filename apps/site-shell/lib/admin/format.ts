@@ -47,9 +47,19 @@ export function collectionNoun(slug: string): string {
       return 'Merch item';
     case 'media':
       return 'Image';
+    case 'whats-next':
+    case 'about':
+      return 'Single page';
     default:
       return slug;
   }
+}
+
+/** Where to edit something: an entry in a collection, or a single item such as About. */
+export function editPath(collection: string, id: number | string, adminRoute = '/admin'): string {
+  return String(id) === collection
+    ? `${adminRoute}/globals/${collection}`
+    : `${adminRoute}/collections/${collection}/${String(id)}`;
 }
 
 /** The first name to greet someone by, from a display name or an email. */

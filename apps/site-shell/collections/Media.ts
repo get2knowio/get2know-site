@@ -27,7 +27,10 @@ export const Media: CollectionConfig = {
       'Images for posts and projects. JPEG, PNG, WebP or AVIF; large photos are resized and compressed on upload.',
   },
   access: {
-    read: () => true,
+    // The list names and describes images of projects that haven't been
+    // announced, so it needs a sign-in (spec 014, FR-004). The site doesn't use
+    // it: pages read images through the Local API and serve them from /media.
+    read: ({ req }) => Boolean(req.user),
   },
   upload: {
     /**

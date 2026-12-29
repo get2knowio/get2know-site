@@ -15,7 +15,8 @@
  *   4. update-app — push the redirect rules, including one trailing-slash 301
  *      per exported page (see syncCustomRules). Done BEFORE the swap so the
  *      rules are already live when the new content lands.
- *   5. start-deployment — Amplify swaps the live CDN atomically (SC-008).
+ *   5. start-deployment — Amplify swaps the live CDN atomically (SC-008) —
+ *      then wait until it has, so the CMS knows what is really live.
  *
  * Credentials + region come from the standard AWS_* env via the SDK's default
  * provider chain (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_REGION).
@@ -29,6 +30,7 @@ import { readdir } from 'fs/promises';
 import {
   AmplifyClient,
   CreateDeploymentCommand,
+  GetJobCommand,
   StartDeploymentCommand,
   UpdateAppCommand,
 } from '@aws-sdk/client-amplify';
@@ -44,7 +46,9 @@ import {
   type RuleTemplateEntry,
   expandCustomRules,
 } from '@/lib/build/amplify-rules';
+import { waitUntilLive } from '@/lib/build/amplify-job';
 import { deleteBatches, staleKeys } from '@/lib/build/s3-mirror';
+import { EXIT_LIVE_WITH_WARNING, readReport } from '@/lib/site-update/report';
 
 const filename = fileURLToPath(import.meta.url);
 const appRoot = path.resolve(path.dirname(filename), '..');
@@ -190,6 +194,13 @@ async function syncCustomRules(
 }
 
 async function main(): Promise<void> {
+  // Only a site that passed the check may leave (spec 014, FR-008 and FR-011).
+  const report = readReport(appRoot);
+  if (!report || report.findings.length > 0) {
+    console.error('[deploy] this site has not passed the check — run `build:static` first');
+    process.exit(1);
+  }
+
   const files = await walk(outDir).catch(() => [] as string[]);
   if (files.length === 0) {
     console.error('[deploy] out/ is empty or missing — run `build:static` first');
@@ -262,7 +273,13 @@ async function main(): Promise<void> {
   // 5. Start the deployment — Amplify swaps the live CDN atomically (SC-008).
   console.log(`[deploy] start-deployment job ${jobId}`);
   await amplify.send(new StartDeploymentCommand({ appId, branchName: branch, jobId }));
-  console.log('[deploy] done — live within a few minutes (SC-006).');
+  await waitUntilLive({
+    status: async () => {
+      const { job } = await amplify.send(new GetJobCommand({ appId, branchName: branch, jobId }));
+      return job?.summary?.status;
+    },
+  });
+  console.log('[deploy] done — the update is live (SC-006).');
 
   if (rulesError) {
     console.error(
@@ -270,7 +287,7 @@ async function main(): Promise<void> {
         'Trailing-slash URLs and/or 404 handling are stale. Re-run deploy-static, ' +
         'or apply deploy/amplify-redirects.json by hand.',
     );
-    process.exit(1);
+    process.exit(EXIT_LIVE_WITH_WARNING);
   }
 }
 

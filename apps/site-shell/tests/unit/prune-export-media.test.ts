@@ -5,10 +5,9 @@ import path from 'path';
 import {
   MAX_EXPORTED_MEDIA_BYTES,
   collectReferencedMedia,
-  findOriginals,
   findOversizedMedia,
   oversizedMediaMessage,
-  pruneExportMediaOriginals,
+  pruneUnusedMedia,
 } from '@/lib/build/prune-export-media';
 
 /**
@@ -49,28 +48,6 @@ afterEach(() => {
   rmSync(outDir, { recursive: true, force: true });
 });
 
-describe('findOriginals', () => {
-  it('classifies by whether a file has variants of its own, not by its name', () => {
-    const originals = findOriginals([
-      'deacon_banner.jpg',
-      'deacon_banner-320x180.jpg',
-      'deacon_banner-1024x576.jpg',
-      'deacon_banner-1.jpg',
-      'deacon_banner-1-320x180.jpg',
-      'hero-12.jpg',
-      'hero-12-1024x572.png',
-      'orphan.jpg',
-    ]);
-
-    expect([...originals].sort()).toEqual(['deacon_banner-1.jpg', 'deacon_banner.jpg', 'hero-12.jpg']);
-    // A variant is never mistaken for an original, however WxH-shaped its name.
-    expect(originals.has('deacon_banner-1024x576.jpg')).toBe(false);
-    expect(originals.has('deacon_banner-1-320x180.jpg')).toBe(false);
-    // Nor is a file that simply has no variants.
-    expect(originals.has('orphan.jpg')).toBe(false);
-  });
-});
-
 describe('collectReferencedMedia', () => {
   it('picks up src, srcSet and JSON references, ignoring query strings', () => {
     media(['a-320x180.jpg', 8], ['b-640x360.jpg', 8], ['c-640x360.jpg', 8]);
@@ -88,66 +65,72 @@ describe('collectReferencedMedia', () => {
   });
 });
 
-describe('pruneExportMediaOriginals', () => {
-  it('deletes unreferenced originals and keeps every variant', () => {
+describe('pruneUnusedMedia', () => {
+  it('keeps only the images and sizes that a page references', () => {
     media(
-      ['deacon_banner.jpg', 4000],
-      ['deacon_banner-320x180.jpg', 100],
-      ['deacon_banner-1024x576.jpg', 400],
-      ['deacon_banner-1.jpg', 4000],
-      ['deacon_banner-1-320x180.jpg', 100],
-      ['hero-12.jpg', 4000],
-      ['hero-12-1024x572.png', 500],
+      ['banner.jpg', 4000],
+      ['banner-320x180.jpg', 100],
+      ['banner-768x432.jpg', 200],
+      ['banner-1024x576.jpg', 300],
+      // Belongs to a draft: no page references it in any size.
+      ['lantern.jpg', 4000],
+      ['lantern-320x180.jpg', 100],
     );
     html(
       'index.html',
-      [
-        '<img src="/media/deacon_banner-1024x576.jpg" srcset="/media/deacon_banner-320x180.jpg 320w">',
-        '<img src="/media/deacon_banner-1-320x180.jpg">',
-        '<img src="/media/hero-12-1024x572.png">',
-      ].join(''),
+      '<img src="/media/banner-1024x576.jpg" srcset="/media/banner-320x180.jpg 320w, /media/banner-1024x576.jpg 1024w">',
     );
 
-    const result = pruneExportMediaOriginals(outDir);
+    const result = pruneUnusedMedia(outDir, true);
 
-    expect(result?.skipped).toBeUndefined();
-    expect(result?.removed.sort()).toEqual(['deacon_banner-1.jpg', 'deacon_banner.jpg', 'hero-12.jpg']);
-    expect(result?.removedBytes).toBe(12000);
-    expect(remaining()).toEqual([
-      'deacon_banner-1-320x180.jpg',
-      'deacon_banner-1024x576.jpg',
-      'deacon_banner-320x180.jpg',
-      'hero-12-1024x572.png',
+    expect(remaining()).toEqual(['banner-1024x576.jpg', 'banner-320x180.jpg']);
+    expect(result?.removed.sort()).toEqual([
+      'banner-768x432.jpg',
+      'banner.jpg',
+      'lantern-320x180.jpg',
+      'lantern.jpg',
     ]);
-    expect(result?.keptBytes).toBe(1100);
+    expect(result?.removedBytes).toBe(8300);
+    expect(result?.keptBytes).toBe(400);
   });
 
-  it('never deletes a file the export still references, even an original', () => {
+  it('keeps an original that a page still references', () => {
     media(['hero.jpg', 4000], ['hero-320x179.jpg', 100]);
-    // No `large`/`medium` was ever generated, so resolveMedia fell back to the
-    // original — which therefore has to survive the prune.
-    html('index.html', '<img src="/media/hero.jpg" srcset="/media/hero-320x179.jpg 320w">');
+    html('index.html', '<img src="/media/hero.jpg"><img src="/media/hero-320x179.jpg">');
 
-    const result = pruneExportMediaOriginals(outDir);
-
-    expect(result?.removed).toEqual([]);
+    expect(pruneUnusedMedia(outDir, true)?.removed).toEqual([]);
     expect(remaining()).toEqual(['hero-320x179.jpg', 'hero.jpg']);
   });
 
-  it('refuses to prune when the reference scan turns up nothing', () => {
+  it('recognizes names with spaces and parentheses, however the page spells them', () => {
+    media(['team photo (1).jpg', 100], ['team photo (2).jpg', 100]);
+    html('index.html', '<img src="/media/team%20photo%20(1).jpg">');
+
+    pruneUnusedMedia(outDir, true);
+
+    expect(remaining()).toEqual(['team photo (1).jpg']);
+  });
+
+  it('refuses to go on when published pages use images but none is referenced', () => {
     media(['hero.jpg', 4000], ['hero-320x179.jpg', 100]);
     html('index.html', '<p>no images here</p>');
 
-    const result = pruneExportMediaOriginals(outDir);
-
-    expect(result?.skipped).toContain('refusing to prune');
-    expect(result?.removed).toEqual([]);
+    expect(() => pruneUnusedMedia(outDir, true)).toThrow('refusing to continue');
     expect(remaining()).toEqual(['hero-320x179.jpg', 'hero.jpg']);
+  });
+
+  it('removes everything when no published page uses an image', () => {
+    media(['lantern.jpg', 4000]);
+    html('index.html', '<p>no images here</p>');
+
+    pruneUnusedMedia(outDir, false);
+
+    expect(remaining()).toEqual([]);
   });
 
   it('is a no-op when the export has no media directory', () => {
     html('index.html', '<p>text only</p>');
-    expect(pruneExportMediaOriginals(outDir)).toBeNull();
+    expect(pruneUnusedMedia(outDir, true)).toBeNull();
   });
 });
 

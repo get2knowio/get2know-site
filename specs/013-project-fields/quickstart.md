@@ -23,7 +23,7 @@ Merging does not update the live CMS. When the owner says to release:
    ```sql
    select name, batch from payload_migrations where batch = -1;
    ```
-4. Release with `deploy/release-cms.sh` and update the app in place, as in `deploy/README.md`.
+4. Tag the merged commit on `main` as `cms-v<version>`, which builds the image. Then update the package that pins the image, and update the app in place. (`deploy/release-cms.sh` releases from a branch and refuses to run on `main`.)
 5. The change is applied at startup. Open a project and look for the Look and Page sections tabs, then open What's next.
 
 ## Go back

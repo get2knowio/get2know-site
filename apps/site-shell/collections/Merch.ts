@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload';
 
 import { publishedOrAuth } from './access/published';
 import { slugField } from './fields/slug';
-import { onPublish } from './hooks/publish';
+import { onDelete, onPublish, rememberPublicCopy } from './hooks/publish';
 
 /**
  * Merch products (US1). Display-only (no checkout). Mirrors lib/merch/schema.ts
@@ -19,7 +19,11 @@ export const Merch: CollectionConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { afterChange: [onPublish] },
+  hooks: {
+    beforeChange: [rememberPublicCopy],
+    afterChange: [onPublish],
+    afterDelete: [onDelete],
+  },
   fields: [
     { name: 'name', type: 'text', required: true, maxLength: 100 },
     slugField('name'),

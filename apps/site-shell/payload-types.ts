@@ -101,10 +101,12 @@ export interface Config {
   globals: {
     'whats-next': WhatsNext;
     about: About;
+    'site-update': SiteUpdate;
   };
   globalsSelect: {
     'whats-next': WhatsNextSelect<false> | WhatsNextSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
+    'site-update': SiteUpdateSelect<false> | SiteUpdateSelect<true>;
   };
   locale: null;
   widgets: {
@@ -209,7 +211,7 @@ export interface Post {
    */
   projects?: (number | Project)[] | null;
   /**
-   * Queues a social post the first time this goes live.
+   * Shared once, after the site has been updated with it.
    */
   promoteSocial?: boolean | null;
   updatedAt: string;
@@ -487,6 +489,14 @@ export interface Project {
    */
   onHomepage?: boolean | null;
   /**
+   * Set by itself the first time this is published. Clear it only if that was a mistake: unpublish the project first, then clear this and save, and its name is protected again.
+   */
+  announcedAt?: string | null;
+  /**
+   * Until you publish this project, a site update stops if its name is anywhere on the site. Tick this if a post has to mention it, or if its name is an everyday word. Its address, repository and images stay protected.
+   */
+  nameAllowed?: boolean | null;
+  /**
    * The badge on the current site. The new design uses Status above.
    */
   status?: ('ready' | 'in-progress' | 'coming-soon') | null;
@@ -571,24 +581,9 @@ export interface User {
    * OIDC subject (set by the SSO plugin)
    */
   sub?: string | null;
+  email: string;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
   collection: 'users';
 }
 /**
@@ -871,6 +866,8 @@ export interface ProjectsSelect<T extends boolean = true> {
   family?: T;
   lifecycle?: T;
   onHomepage?: T;
+  announcedAt?: T;
+  nameAllowed?: T;
   status?: T;
   tier?: T;
   updatedAt?: T;
@@ -995,23 +992,9 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   roles?: T;
   sub?: T;
+  email?: T;
   updatedAt?: T;
   createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1245,6 +1228,24 @@ export interface About {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-update".
+ */
+export interface SiteUpdate {
+  id: number;
+  state?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "whats-next_select".
  */
 export interface WhatsNextSelect<T extends boolean = true> {
@@ -1319,6 +1320,16 @@ export interface AboutSelect<T extends boolean = true> {
         buttonUrl?: T;
       };
   _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-update_select".
+ */
+export interface SiteUpdateSelect<T extends boolean = true> {
+  state?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

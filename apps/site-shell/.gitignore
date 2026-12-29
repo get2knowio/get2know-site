@@ -54,3 +54,5 @@ next-env.d.ts
 .payload-group.stashed/
 .preview-routes.stashed/
 .next-server-types.stashed/
+# what build:static found, for the deploy step and the dashboard
+.site-update-report.json

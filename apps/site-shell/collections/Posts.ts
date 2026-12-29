@@ -10,7 +10,7 @@ import { FlowDiagramBlock } from './blocks/FlowDiagram';
 import { ImageBlock } from './blocks/Image';
 import { PlaylistEmbedBlock } from './blocks/PlaylistEmbed';
 import { slugField } from './fields/slug';
-import { onPublish } from './hooks/publish';
+import { onDelete, onPublish, rememberPublicCopy } from './hooks/publish';
 import { livePreviewUrl, previewButtonUrl } from './preview';
 
 /**
@@ -89,7 +89,11 @@ export const Posts: CollectionConfig = {
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
-  hooks: { afterChange: [onPublish] },
+  hooks: {
+    beforeChange: [rememberPublicCopy],
+    afterChange: [onPublish],
+    afterDelete: [onDelete],
+  },
   // Layout only: the unnamed tabs and the collapsible below are presentational
   // in Payload (no effect on the stored shape or the DB schema). Field names
   // and nesting are unchanged.
@@ -191,7 +195,7 @@ export const Posts: CollectionConfig = {
       label: 'Share on social when published',
       admin: {
         position: 'sidebar',
-        description: 'Queues a social post the first time this goes live.',
+        description: 'Shared once, after the site has been updated with it.',
       },
     },
   ],

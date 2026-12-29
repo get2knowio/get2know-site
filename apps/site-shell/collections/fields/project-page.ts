@@ -80,6 +80,37 @@ export const projectFilingFields: Field[] = [
   },
 ];
 
+/**
+ * Sidebar: when the project was announced, and what may be said before that
+ * (spec 014). An assistant's key can change neither (../hooks/owner-publishes.ts).
+ */
+export const projectAnnouncingFields: Field[] = [
+  {
+    name: 'announcedAt',
+    type: 'date',
+    label: 'Announced',
+    admin: {
+      position: 'sidebar',
+      date: { pickerAppearance: 'dayAndTime' },
+      condition: (data) => Boolean((data as { announcedAt?: string | null }).announcedAt),
+      description:
+        'Set by itself the first time this is published. Clear it only if that was a mistake: unpublish the project first, then clear this and save, and its name is protected again.',
+    },
+  },
+  {
+    name: 'nameAllowed',
+    type: 'checkbox',
+    defaultValue: false,
+    label: 'Its name may appear before it is announced',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => !(data as { announcedAt?: string | null }).announcedAt,
+      description:
+        'Until you publish this project, a site update stops if its name is anywhere on the site. Tick this if a post has to mention it, or if its name is an everyday word. Its address, repository and images stay protected.',
+    },
+  },
+];
+
 /** "Look" tab: what the homepage tab and the top of the project page show. */
 export const projectLookFields: Field[] = [
   {

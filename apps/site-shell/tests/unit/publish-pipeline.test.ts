@@ -4,6 +4,7 @@ import {
   type PipelineLogger,
   type SpawnedProcess,
 } from '@/lib/build/publish-pipeline';
+import { EXIT_LIVE_WITH_WARNING, EXIT_STOPPED } from '@/lib/site-update/report';
 import { summarizePublishStatus } from '@/lib/build/publish-status';
 
 /**
@@ -269,6 +270,71 @@ describe('publish pipeline', () => {
       'deploy-static',
       'build:static',
     ]);
+    expect(pipeline.status().queued).toBe(0);
+  });
+
+  it('reports a site the check refused as stopped, and sends nothing', async () => {
+    const h = harness();
+    const seen: string[] = [];
+    const pipeline = build(h, {
+      observer: {
+        onWaiting: () => Promise.resolve(void seen.push('waiting')),
+        onStart: () => Promise.resolve(void seen.push('started')),
+        onFinish: (last: { outcome: string }) => Promise.resolve(void seen.push(last.outcome)),
+      },
+    });
+
+    pipeline.request();
+    await flush();
+    spawned(h, 0).child.exit(EXIT_STOPPED);
+    await flush();
+    await flush();
+
+    expect(h.children).toHaveLength(1);
+    expect(seen).toEqual(['waiting', 'started', 'stopped']);
+    expect(pipeline.status().state).toBe('idle');
+  });
+
+  it('counts a deploy as live when only its redirect rules failed', async () => {
+    const h = harness();
+    const pipeline = build(h);
+
+    pipeline.request();
+    spawned(h, 0).child.exit(0);
+    await flush();
+    spawned(h, 1).child.exit(EXIT_LIVE_WITH_WARNING);
+    await flush();
+
+    expect(pipeline.status().lastRun).toMatchObject({
+      outcome: 'success',
+      detail: 'the redirect rules did not update',
+    });
+  });
+
+  it('keeps updating the site when its record cannot be written', async () => {
+    const h = harness();
+    const broken = () => Promise.reject(new Error('no database'));
+    const pipeline = build(h, { observer: { onWaiting: broken, onStart: broken, onFinish: broken } });
+
+    pipeline.request();
+    await flush();
+    await flush();
+    spawned(h, 0).child.exit(0);
+    await flush();
+
+    expect(spawned(h, 1).script).toBe('deploy-static');
+  });
+
+  it('starts one update for changes made close together', async () => {
+    const h = harness();
+    const pipeline = build(h, { startDelayMs: 2_000 });
+
+    pipeline.request('one');
+    pipeline.request('two');
+    expect(h.children).toHaveLength(0);
+
+    await jest.advanceTimersByTimeAsync(2_000);
+    expect(h.children).toHaveLength(1);
     expect(pipeline.status().queued).toBe(0);
   });
 });

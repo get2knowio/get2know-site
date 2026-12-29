@@ -22,8 +22,10 @@
 
 /** How the doc got into the queue, which decides how safe it is to publish. */
 export type PendingKind =
-  /** Never published. Publishing puts it on the public site for the first time. */
+  /** Never announced, or a post that isn't public. Publishing puts it on the site. */
   | 'new'
+  /** A project that was announced and then taken down (spec 014, FR-020). */
+  | 'withdrawn'
   /** Already live, but edited since. Publishing just catches the site up. */
   | 'changed';
 
@@ -48,6 +50,7 @@ export interface LatestDraftVersion {
     title?: string;
     name?: string;
     slug?: string;
+    announcedAt?: string | null;
   };
 }
 
@@ -91,7 +94,7 @@ export function classifyPending(
         id: doc.id,
         title: titleOf(version.version ?? doc, doc.id),
         ...(version.version?.slug ?? doc.slug ? { slug: version.version?.slug ?? doc.slug } : {}),
-        kind: 'new',
+        kind: version.version?.announcedAt ? 'withdrawn' : 'new',
         editedAt: version.updatedAt,
       });
       continue;
@@ -124,7 +127,7 @@ export function sortPending(items: PendingItem[]): PendingItem[] {
 
 export interface PendingSummary {
   items: PendingItem[];
-  counts: { total: number; changed: number; new: number };
+  counts: { total: number; changed: number; new: number; withdrawn: number };
 }
 
 export function summarizePending(items: PendingItem[]): PendingSummary {
@@ -135,6 +138,7 @@ export function summarizePending(items: PendingItem[]): PendingSummary {
       total: sorted.length,
       changed: sorted.filter((i) => i.kind === 'changed').length,
       new: sorted.filter((i) => i.kind === 'new').length,
+      withdrawn: sorted.filter((i) => i.kind === 'withdrawn').length,
     },
   };
 }

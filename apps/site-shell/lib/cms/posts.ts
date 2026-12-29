@@ -1,6 +1,7 @@
 import type { Post } from '@/payload-types';
 
 import { getCms } from './payload';
+import { readPublishedIds, withPublishedLinks } from './published-links';
 
 /**
  * Published posts, newest first (contracts/content-model.md). Drafts are
@@ -17,7 +18,7 @@ export async function getPublishedPosts(): Promise<Post[]> {
     limit: 0,
     pagination: false,
   });
-  return docs;
+  return withPublishedLinks(docs, await readPublishedIds(cms));
 }
 
 /**
@@ -41,7 +42,9 @@ export async function getPostBySlug(slug: string, draft = false): Promise<Post |
     limit: 1,
     pagination: false,
   });
-  return docs[0] ?? null;
+  const doc = docs[0] ?? null;
+  // A preview is only for someone signed in, so it keeps links to other drafts.
+  return doc && !draft ? withPublishedLinks(doc, await readPublishedIds(cms)) : doc;
 }
 
 /** All published slugs — for `generateStaticParams`. */

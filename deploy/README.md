@@ -80,7 +80,8 @@ Drafts render on the editing server only, at their own routes:
 - `/preview/blog/<slug>` · `/preview/projects/<slug>` — the latest draft version
   in the real site design. These back both the admin's **Live Preview** pane and
   its **Preview** button, and re-render on every request so a draft is never
-  served stale.
+  served stale. They need a CMS sign-in; anyone else is sent to the login page,
+  whether or not there is a draft at the address (spec 014).
 - The published routes (`/blog/<slug>`) serve **published content only** and 404
   on an unpublished slug, on the editing server as well as on Amplify.
 
@@ -98,11 +99,21 @@ npm run -w apps/site-shell build:static   # STATIC_EXPORT=1 next build -> out/
 npm run -w apps/site-shell deploy-static  # aws s3 sync out/ -> Amplify ingest
 ```
 
-- `build:static` emits a fully static `apps/site-shell/out/`.
+- The same runs when something public is unpublished or deleted. Saving a draft
+  runs nothing.
+- `build:static` emits a fully static `apps/site-shell/out/`, then **checks it**
+  for any project that hasn't been announced: its name, address, repository and
+  images (spec 014). If it finds one it deletes `out/` and exits with code 3, and
+  the CMS dashboard says what was found and where. `deploy-static` refuses to
+  send a site that hasn't passed.
+- An update that is waiting or running survives a restart of the CMS. The state
+  is in the `site_update` table; the dashboard shows it, and so does
+  `GET /api/publish-status` for someone signed in.
 - `deploy-static` syncs `out/` to the Amplify static app (via the S3 ingest
   bucket / Amplify deploy API), then pushes the redirect rules with
   `amplify:UpdateApp` **before** starting the deployment, so the rules are live
-  when the new content lands.
+  when the new content lands. It then waits until Amplify has finished
+  (`amplify:GetJob`), and only after that is a new post shared.
 
 ### Redirect rules are generated per page — they have to be
 
@@ -128,7 +139,7 @@ Two related gotchas, both verified live against the app:
   real content — and omitting the rule yields a 404 with an **empty body**.
 
 If `UpdateApp` fails, `deploy-static` still starts the deployment (content
-matters more than URL normalization) and then exits non-zero with an explicit
+matters more than URL normalization) and then exits with code 4 and an explicit
 error. **Do not ignore that exit code**: it means the live site has fresh content
 on stale rules. Re-run `deploy-static` to reconcile.
 - **Atomic swap + propagation**: Amplify serves the previous deployment until

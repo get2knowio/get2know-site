@@ -18,6 +18,7 @@ import type { Metadata } from 'next';
 import { getCmsPostPage } from '@/lib/cms/view-models';
 import { BlogPostArticle } from '@/components/blog-post/BlogPostArticle';
 import { PreviewBridge } from '@/components/preview';
+import { isSignedIn, requireSignIn } from '@/lib/cms/preview-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,7 @@ interface PreviewParams {
 }
 
 export async function generateMetadata({ params }: PreviewParams): Promise<Metadata> {
+  if (!(await isSignedIn())) return { title: 'Preview', robots: { index: false, follow: false } };
   const { slug } = await params;
   const post = await getCmsPostPage(slug, true);
   return {
@@ -36,6 +38,7 @@ export async function generateMetadata({ params }: PreviewParams): Promise<Metad
 
 export default async function BlogPostPreviewPage({ params }: PreviewParams) {
   const { slug } = await params;
+  await requireSignIn(`/preview/blog/${encodeURIComponent(slug)}`);
   const post = await getCmsPostPage(slug, true);
 
   if (!post) {

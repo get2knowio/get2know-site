@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import { getCmsProjectDetail } from '@/lib/cms/view-models';
 import { ProjectDetailView } from '@/components/projects/ProjectDetailView';
 import { PreviewBridge } from '@/components/preview';
+import { isSignedIn, requireSignIn } from '@/lib/cms/preview-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,7 @@ interface PreviewParams {
 }
 
 export async function generateMetadata({ params }: PreviewParams): Promise<Metadata> {
+  if (!(await isSignedIn())) return { title: 'Preview', robots: { index: false, follow: false } };
   const { slug } = await params;
   const detail = await getCmsProjectDetail(slug, true);
   return {
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: PreviewParams): Promise<Metad
 
 export default async function ProjectPreviewPage({ params }: PreviewParams) {
   const { slug } = await params;
+  await requireSignIn(`/preview/projects/${encodeURIComponent(slug)}`);
   const detail = await getCmsProjectDetail(slug, true);
 
   if (!detail) {
