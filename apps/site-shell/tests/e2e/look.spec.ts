@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-
 import { expect, test, type Page } from '@playwright/test';
+
+import { serious } from './axe';
 
 /**
  * The look of every page (spec 016): run it against a finished static site.
@@ -10,26 +8,6 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const WIDTHS = [360, 768, 1280];
 const THEMES = ['light', 'dark'] as const;
-
-// eslint-config-next already brings axe-core along, so it isn't a dependency of ours.
-const here = createRequire(path.resolve('package.json'));
-const nextTo = (name: string) => createRequire(here.resolve(name));
-const plugin = nextTo('eslint-config-next').resolve('eslint-plugin-jsx-a11y');
-const axeSource = readFileSync(createRequire(plugin).resolve('axe-core/axe.min.js'), 'utf8');
-
-interface AxeResult {
-  violations: { id: string; impact: string; nodes: { target: string[]; failureSummary: string }[] }[];
-}
-
-async function serious(page: Page): Promise<string[]> {
-  await page.evaluate(axeSource);
-  const result = await page.evaluate(
-    () => (window as unknown as { axe: { run: () => Promise<unknown> } }).axe.run(),
-  );
-  return (result as AxeResult).violations
-    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary}`));
-}
 
 async function everyPath(page: Page): Promise<string[]> {
   const sitemap = await (await page.request.get('/sitemap.xml')).text();

@@ -35,6 +35,9 @@ import {
   recompressOversizedMedia,
 } from '../lib/build/prune-export-media';
 import { removePrivateArtwork } from '../lib/build/private-artwork';
+import { publishArtwork } from '../lib/build/public-artwork';
+import { PRIVATE_ARTWORK_DIR } from '../lib/cms/private-artwork.mjs';
+import { artworkForBand } from '../lib/home/band';
 import { checkSite } from '../lib/site-update/check';
 import { filesUsedBy, readPublishedEntries, readSiteContent, SITE_COLLECTIONS } from '../lib/site-update/content';
 import { clearReport, EXIT_STOPPED, writeReport } from '../lib/site-update/report';
@@ -284,6 +287,19 @@ try {
     if (artwork > 0) {
       console.log(`build:static — kept ${artwork} private artwork file(s) out of the export.`);
     }
+    const mediaDir = process.env.PAYLOAD_MEDIA_DIR ?? path.join(appRoot, 'public', 'media');
+    const { docs: publishedProjects } = await cms.find({
+      collection: 'projects',
+      depth: 1,
+      pagination: false,
+      where: { _status: { equals: 'published' } },
+    });
+    const shown = await publishArtwork(
+      outDir,
+      path.join(mediaDir, PRIVATE_ARTWORK_DIR),
+      artworkForBand(publishedProjects),
+    );
+    if (shown.length > 0) console.log(`build:static — wrote ${shown.length} artwork file(s) for the homepage.`);
 
     // Success path only, and deliberately after the move to out/ — processing
     // the scratch distDir would leave a half-processed tree behind if the move
@@ -345,7 +361,6 @@ try {
     // Last, over the files exactly as they would be sent: nothing about a
     // project that hasn't been announced may be in them (spec 014). The CMS is
     // read again, because something may have been taken down during the build.
-    const mediaDir = process.env.PAYLOAD_MEDIA_DIR ?? path.join(appRoot, 'public', 'media');
     const checkStarted = Date.now();
     const findings = checkSite(outDir, await readSiteContent(cms, mediaDir));
     const seconds = ((Date.now() - checkStarted) / 1000).toFixed(1);

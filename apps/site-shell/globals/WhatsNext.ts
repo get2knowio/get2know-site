@@ -3,6 +3,8 @@ import type { GlobalConfig } from 'payload';
 import { publishedOrAuth } from '../collections/access/published';
 import { validLinkUrl } from '../collections/fields/link-url';
 import { onPublishGlobal, rememberPublicGlobal } from '../collections/hooks/publish';
+import { homepagePreviewUrl } from '../collections/preview';
+import { WHATS_NEXT_START, WHATS_NEXT_TAB } from '../lib/home/whats-next';
 
 /**
  * The last tab on the new homepage, always there after the projects (spec 013,
@@ -14,7 +16,10 @@ export const WhatsNext: GlobalConfig = {
   label: "What's next",
   admin: {
     group: 'Write',
-    description: 'The last tab on the new homepage, after your projects. Not on the current site.',
+    description:
+      'The last tab on the new homepage, after your projects. It is always there: unpublished, it goes back to its starting words. Not on the current site.',
+    livePreview: { url: homepagePreviewUrl(WHATS_NEXT_TAB) },
+    preview: () => homepagePreviewUrl(WHATS_NEXT_TAB),
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
@@ -24,14 +29,14 @@ export const WhatsNext: GlobalConfig = {
       name: 'headline',
       type: 'text',
       required: true,
-      defaultValue: "get 2 know what's next.",
-      admin: { description: 'The large line on the tab.' },
+      defaultValue: WHATS_NEXT_START.headline,
+      admin: { description: 'The large line on the tab. Start it with "get 2 know" and those words are drawn as the logo.' },
     },
     {
       name: 'line',
       type: 'text',
       label: 'Supporting line',
-      defaultValue: "We add new projects as they're ready, so check back soon.",
+      defaultValue: WHATS_NEXT_START.line,
       admin: { description: 'The sentence under the headline.' },
     },
     {
@@ -41,14 +46,14 @@ export const WhatsNext: GlobalConfig = {
           name: 'linkLabel',
           type: 'text',
           label: 'Link label',
-          defaultValue: 'Follow by RSS',
+          defaultValue: WHATS_NEXT_START.linkLabel,
           admin: { width: '50%', description: 'The words on the link. Leave both blank for no link.' },
         },
         {
           name: 'linkUrl',
           type: 'text',
           label: 'Link address',
-          defaultValue: '/rss.xml',
+          defaultValue: WHATS_NEXT_START.linkUrl,
           validate: validLinkUrl,
           admin: { width: '50%', description: 'Where the link goes. Start with / for a page on this site.' },
         },

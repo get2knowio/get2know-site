@@ -51,10 +51,13 @@ The MDX pipeline (`lib/mdx/`) handles:
 - `lib/merch/` - Merchandise data loading
 - `lib/projects/` - Projects data loading
 - `lib/design/project-palette.ts` - The ten project colors
+- `lib/home/band.ts` - What the homepage's band shows, from CMS entries
+- `lib/cms/public-artwork.ts` - How a published project's logo and screenshot reach the site
 
 ### Component Organization
 - `components/ui/` - Shared parts, one each: logo, heading, button, card, badge, code, diagram, rich text
 - `components/site/` - The frame around every page: menu, theme button, footer
+- `components/home/` - The homepage
 - `components/blog/`, `components/blog-post/`, `components/projects/` - What is on each kind of page
 - `components/admin/` - The CMS's own screens, which have their own styles
 
@@ -73,7 +76,7 @@ The MDX pipeline (`lib/mdx/`) handles:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/016-new-look/plan.md` (active feature: the new look and shared parts, step 4
-of the redesign; colors, fonts, menu, footer and both themes, on the `redesign` branch
-until launch. The CMS it is built from is in `specs/012-payload-cms-migration/plan.md`).
+`specs/017-homepage/plan.md` (active feature: the homepage with project colors, step 5
+of the redesign, on the `redesign` branch until launch. The look it is built from is in
+`specs/016-new-look/plan.md`. The CMS it is built from is in `specs/012-payload-cms-migration/plan.md`).
 <!-- SPECKIT END -->

@@ -1,11 +1,10 @@
 /**
  * Keep project artwork out of the published site (spec 013, FR-004).
  *
- * No public page uses artwork yet, so none of it may leave the CMS: it can
- * belong to a project that hasn't been announced. The static export copies
- * `public/` verbatim, artwork folder included, so it is removed here. The
- * specs that put artwork on public pages will replace this with a rule that
- * copies out only what a published page uses.
+ * An original may never leave the CMS: it can belong to a project that hasn't
+ * been announced. The static export copies `public/` verbatim, artwork folder
+ * included, so all of it is removed here. What a published page shows is then
+ * written as copies, in a folder of its own, by ./public-artwork.ts.
  *
  * See lib/cms/private-artwork.mjs for why the folder is there at all.
  */

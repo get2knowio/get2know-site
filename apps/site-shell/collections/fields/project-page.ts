@@ -2,6 +2,7 @@ import type { Field, SelectFieldSingleValidation, TextFieldSingleValidation } fr
 import { select, text } from 'payload/shared';
 
 import { PROJECT_PALETTE } from '../../lib/design/project-palette';
+import { PROJECT_FAMILIES } from '../../lib/projects/families';
 
 import { rowLabel } from './row-label';
 
@@ -10,12 +11,6 @@ import { rowLabel } from './row-label';
  * site reads them, and none is needed to save or publish a project that isn't
  * on the homepage.
  */
-
-const FAMILIES = [
-  { label: 'Developer tools', value: 'developer-tools' },
-  { label: 'Self-hosted infrastructure', value: 'self-hosted-infrastructure' },
-  { label: 'Applications', value: 'applications' },
-];
 
 const TERMINAL_MAX_LINES = 8;
 
@@ -48,7 +43,7 @@ export const projectFilingFields: Field[] = [
   {
     name: 'family',
     type: 'select',
-    options: FAMILIES,
+    options: Object.entries(PROJECT_FAMILIES).map(([value, label]) => ({ label, value })),
     validate: homepageSelect('Pick a family. A homepage project needs one.'),
     admin: { position: 'sidebar', description: 'The group it is listed under on the new Projects page.' },
   },
@@ -75,7 +70,18 @@ export const projectFilingFields: Field[] = [
     admin: {
       position: 'sidebar',
       description:
-        'Gives it a tab on the new homepage and a large card on the new Projects page. Other projects go in the smaller list.',
+        'Gives it a tab on the new homepage, in the order above, and a large card on the new Projects page. Other projects go in the smaller list. Up to six tabs look best.',
+    },
+  },
+  {
+    name: 'homepagePreview',
+    type: 'ui',
+    admin: {
+      position: 'sidebar',
+      condition: (data) => Boolean((data as { onHomepage?: boolean | null }).onHomepage),
+      components: {
+        Field: { path: '/components/admin/HomepagePreviewLink', exportName: 'HomepagePreviewLink' },
+      },
     },
   },
 ];

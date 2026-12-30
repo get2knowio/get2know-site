@@ -16,6 +16,7 @@ What specs 017 to 019 can rely on. Each part is in `apps/site-shell/components/u
 | Code and terminal | `CodeBlock` | Dark in both themes. Keeps every space, and scrolls inside itself |
 | Rich text | `RichText` | Everything the CMS's editor can write. Never an h1 |
 | Diagram | `Diagram`, `DiagramNode`, `DiagramEdge`, `FlowDiagram` | Scrolls inside itself. Needs a label |
+| Project color | `g2k-ground` with `groundStyle()` | Added by spec 017. See its contract |
 | "Not found" | `Notice` | One h1, a sentence, and where to go |
 
 ## Rules that must stay true
