@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 
 import '@/app/globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
+import type { AboutLinks } from '@/lib/about/links';
 import { getSiteShellLayout } from '@/lib/site-shell';
 
 import { SiteFooter } from './SiteFooter';
@@ -43,14 +44,13 @@ const jetBrainsMono = localFont({
 
 const fonts = [manrope, inter, interItalic, jetBrainsMono].map((font) => font.variable).join(' ');
 
-const { navigationLinks, footer } = getSiteShellLayout();
-
 /**
  * The whole page around the content: fonts, theme, skip link, menu and footer.
  * The site's layout and its "not found" page both use it, because Next.js
  * renders an unknown address outside every layout when there is more than one.
  */
-export function SiteDocument({ children }: { children: ReactNode }) {
+export function SiteDocument({ children, about }: { children: ReactNode; about: AboutLinks }) {
+  const { navigationLinks, footer } = getSiteShellLayout(about);
   return (
     // The variables go on <html>, because the tokens on :root are built from them.
     <html lang="en" className={fonts} suppressHydrationWarning>

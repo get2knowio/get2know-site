@@ -11,10 +11,12 @@ What specs 017 to 019 can rely on. Each part is in `apps/site-shell/components/u
 | Outgoing arrow | `ExternalMark` | For links that aren't buttons. `leavesSite()` in `lib/links.ts` decides |
 | Status badge | `LifecycleBadge` | Five words, each with its own shape. Nothing at all when there is no status |
 | Large link with an arrow | `ArrowLink` | Added by spec 017 in the band, shared since spec 018 |
+| Filter buttons | `FilterButtons` | Added by spec 018 for families, shared since spec 019. Hidden without JavaScript |
+| A project's name in a list | `projects/ProjectMarks` | Added by spec 019. A square of its color, and a link |
 | Picture | `CoverImage` | The CMS's sizes and its blurred stand-in |
 | Breadcrumb | `Breadcrumb` | The last item is the page itself, and is marked |
 | Code and terminal | `CodeBlock` | Dark in both themes. Keeps every space, and scrolls inside itself |
-| Rich text | `RichText` | Everything the CMS's editor can write. Never an h1 |
+| Rich text | `RichText` | Everything the CMS's editor can write. Never an h1. Every heading has an address since spec 019 |
 | Diagram | `Diagram`, `DiagramNode`, `DiagramEdge`, `FlowDiagram` | Scrolls inside itself. Needs a label |
 | Project color | `g2k-ground` with `groundStyle()` | Added by spec 017. See its contract |
 | "Not found" | `Notice` | One h1, a sentence, and where to go |
@@ -23,5 +25,5 @@ What specs 017 to 019 can rely on. Each part is in `apps/site-shell/components/u
 
 1. A color outside `app/styles/tokens.css` and `lib/design/project-palette.ts` is a bug.
 2. A new pair of text and background is added to `tests/unit/design-tokens.test.ts`.
-3. The menu gets About between Blog and GitHub in `lib/navigation.ts`, in the same change that adds the page. The footer's lists are in `lib/site-shell.ts`.
+3. The menu is in `lib/navigation.ts` and the footer's lists are in `lib/site-shell.ts`. Since spec 019 both show About only while it is published.
 4. `404.html` and every page built later pass `tests/e2e/look.spec.ts`.

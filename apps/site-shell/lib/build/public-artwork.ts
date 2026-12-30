@@ -12,12 +12,10 @@ import path from 'path';
 import sharp from 'sharp';
 
 import { PUBLIC_ARTWORK_DIR, type ArtworkCopy } from '../cms/public-artwork';
+import { SHARE_SIZE } from './share-images';
 
 /** A logo is shown up to 40px high. Three times that is sharp on any screen. */
 const LOGO_HEIGHT = 120;
-
-/** The shape that social sites crop to. */
-const SHARE_SIZE = { width: 1200, height: 630 };
 
 /** Interface text stays exact below this. A larger picture is compressed a little. */
 const LOSSLESS_MAX_BYTES = 300 * 1024;

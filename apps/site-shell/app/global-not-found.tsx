@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 import { SiteDocument } from '@/components/site/SiteDocument';
 
+import { getAboutLinks } from '@/lib/cms/about';
+
 import NotFound from './(site)/not-found';
 
 /**
@@ -15,9 +17,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
   return (
-    <SiteDocument>
+    <SiteDocument about={await getAboutLinks()}>
       <NotFound />
     </SiteDocument>
   );

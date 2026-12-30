@@ -39,7 +39,9 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 /** `null` for "there is none", which GitHub says with a 404. */
 async function get(path: string, fetcher: typeof fetch): Promise<unknown> {
   const response = await fetcher(`${API}${path}`, {
-    cache: 'no-store',
+    // Not `no-store`: the CMS server keeps the pages it has made, and Next
+    // refuses to make one like that from an answer that may not be kept.
+    next: { revalidate: REMEMBER_MS / 1000 },
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'site-build' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });

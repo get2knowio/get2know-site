@@ -44,6 +44,9 @@ export const previewButtonUrl =
   (doc) =>
     previewUrl(section, doc);
 
+/** The About page as last saved (spec 019). */
+export const aboutPreviewUrl = `${previewBase}/preview/about`;
+
 /** The homepage with drafts in it, open on one tab: a project's slug or What's next (spec 017). */
 export const homepagePreviewUrl = (tab: string): string =>
   `${previewBase}/preview/home?tab=${encodeURIComponent(tab)}`;

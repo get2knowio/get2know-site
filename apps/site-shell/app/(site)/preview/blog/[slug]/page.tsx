@@ -15,8 +15,9 @@
 
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getCmsPostPage } from '@/lib/cms/view-models';
-import { BlogPostArticle } from '@/components/blog-post/BlogPostArticle';
+import { getPostPage } from '@/lib/cms/blog';
+import { getPostBySlug } from '@/lib/cms/posts';
+import { PostView } from '@/components/blog-post/PostView';
 import { PreviewBridge } from '@/components/preview';
 import { isSignedIn, requireSignIn } from '@/lib/cms/preview-access';
 
@@ -29,7 +30,7 @@ interface PreviewParams {
 export async function generateMetadata({ params }: PreviewParams): Promise<Metadata> {
   if (!(await isSignedIn())) return { title: 'Preview', robots: { index: false, follow: false } };
   const { slug } = await params;
-  const post = await getCmsPostPage(slug, true);
+  const post = await getPostBySlug(slug, true);
   return {
     title: post ? `Preview · ${post.title}` : 'Preview · Post Not Found',
     robots: { index: false, follow: false },
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: PreviewParams): Promise<Metad
 export default async function BlogPostPreviewPage({ params }: PreviewParams) {
   const { slug } = await params;
   await requireSignIn(`/preview/blog/${encodeURIComponent(slug)}`);
-  const post = await getCmsPostPage(slug, true);
+  const post = await getPostPage(slug, true);
 
   if (!post) {
     notFound();
@@ -48,7 +49,7 @@ export default async function BlogPostPreviewPage({ params }: PreviewParams) {
   return (
     <>
       <PreviewBridge />
-      <BlogPostArticle post={post} preview />
+      <PostView post={post} preview />
     </>
   );
 }

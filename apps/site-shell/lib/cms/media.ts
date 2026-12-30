@@ -1,3 +1,4 @@
+import type { ProcessedImage } from '@/lib/mdx/types';
 import type { Media } from '@/payload-types';
 
 import { MEDIA_SIZE_PREFERENCE } from './image-sizes';
@@ -90,4 +91,12 @@ export function resolveMedia(ref: MediaRef): ResolvedImage | null {
     caption: ref.caption ?? null,
     srcSet: buildSrcSet(ref),
   };
+}
+
+/** A linked image in the shape that `CoverImage` draws. */
+export function imageOf(ref: MediaRef): ProcessedImage | null {
+  const media = resolveMedia(ref);
+  if (!media?.url) return null;
+  const { url: src, width, height, alt, blurDataURL, srcSet } = media;
+  return { src, width, height, alt, ...(blurDataURL ? { blurDataURL } : {}), ...(srcSet ? { srcSet } : {}) };
 }

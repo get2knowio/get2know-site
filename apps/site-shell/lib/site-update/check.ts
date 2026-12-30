@@ -114,7 +114,7 @@ const filePattern = (file: ProjectFile): RegExp => {
   // and `/artwork/share/lantern.png.jpg`.
   return file.source === 'artwork'
     ? new RegExp(`(?:private-artwork|artwork(?:/file|/\\d+|/share)?)/${name}(?:\\.webp|\\.jpg)?(?![\\w.-])`, 'i')
-    : new RegExp(`media/(?:file/)?${name}(?![\\w.-])`, 'i');
+    : new RegExp(`media/(?:file/|share/)?${name}(?:\\.jpg)?(?![\\w.-])`, 'i');
 };
 
 interface OutFile {

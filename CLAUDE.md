@@ -49,6 +49,8 @@ The MDX pipeline (`lib/mdx/`) handles:
 - `lib/mdx/loader.ts` - Post loading and index generation
 - `lib/seo/` - SEO metadata generation
 - `lib/merch/` - Merchandise data loading
+- `lib/blog/`, `lib/about/` - What the blog, a post and About show, from CMS entries. About's links in the menu and footer come and go with it
+- `lib/rich-text/headings.ts` - The address of every heading in a post or write-up
 - `lib/projects/` - What the Projects page and a project's page show, from CMS entries, and the facts read from GitHub
 - `lib/design/project-palette.ts` - The ten project colors
 - `lib/home/band.ts` - What the homepage's band shows, from CMS entries
@@ -58,7 +60,7 @@ The MDX pipeline (`lib/mdx/`) handles:
 - `components/ui/` - Shared parts, one each: logo, heading, button, card, badge, code, diagram, rich text
 - `components/site/` - The frame around every page: menu, theme button, footer
 - `components/home/` - The homepage
-- `components/blog/`, `components/blog-post/`, `components/projects/` - What is on each kind of page
+- `components/blog/`, `components/blog-post/`, `components/projects/`, `components/about/` - What is on each kind of page
 - `components/admin/` - The CMS's own screens, which have their own styles
 
 ### Design
@@ -76,7 +78,8 @@ The MDX pipeline (`lib/mdx/`) handles:
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/018-projects/plan.md` (active feature: the Projects list and project pages, step 6
-of the redesign, on the `redesign` branch until launch. The project colors are in
+`specs/019-blog-about/plan.md` (active feature: the blog, posts and About, step 7
+of the redesign, on the `redesign` branch until launch. The Projects pages are in
+`specs/018-projects/plan.md`, the project colors are in
 `specs/017-homepage/plan.md`, and the look is in `specs/016-new-look/plan.md`. The CMS it is built from is in `specs/012-payload-cms-migration/plan.md`).
 <!-- SPECKIT END -->

@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 
+import { NO_ABOUT } from '@/lib/about/links';
+import { getAboutLinks } from '@/lib/cms/about';
 import { getPublishedPosts } from '@/lib/cms/posts';
 import { getPublishedProjects } from '@/lib/cms/projects';
 import { buildCanonicalUrl } from '@/lib/seo';
@@ -15,12 +17,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No DB during the CMS server image build — emit an empty sitemap there.
   const publish = process.env.STATIC_EXPORT === '1';
   const posts = publish ? await getPublishedPosts() : [];
+  const { hasPage } = publish ? await getAboutLinks() : NO_ABOUT;
   const projects = publish ? await getPublishedProjects() : [];
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: buildCanonicalUrl('/'), changeFrequency: 'weekly', priority: 1 },
     { url: buildCanonicalUrl('/blog'), changeFrequency: 'weekly', priority: 0.8 },
     { url: buildCanonicalUrl('/projects'), changeFrequency: 'weekly', priority: 0.8 },
+    ...(hasPage ? [{ url: buildCanonicalUrl('/about'), changeFrequency: 'monthly' as const, priority: 0.6 }] : []),
   ];
 
   const postRoutes: MetadataRoute.Sitemap = posts.map((post) => ({

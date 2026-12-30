@@ -1,4 +1,4 @@
-export type NavigationPath = '/projects' | '/blog' | `https://${string}`;
+export type NavigationPath = '/projects' | '/blog' | '/about' | `https://${string}`;
 
 export type NavigationLink = {
   label: string;
