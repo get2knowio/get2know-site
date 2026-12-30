@@ -31,6 +31,12 @@ const stepWords = (step: string | null | undefined): string => (step && STEP_WOR
 
 export function describeStatus(report: PublishStatusResponse): { tone: Tone; text: string } {
   const { site } = report;
+  if (report.updatesOff) {
+    return {
+      tone: 'quiet',
+      text: "Updates to the live site are switched off. What you publish shows on this server, and the live site stays as it is.",
+    };
+  }
   const minutes = report.runningForMs === null ? 0 : Math.round(report.runningForMs / 60_000);
   if (report.stalled) {
     return {
@@ -153,6 +159,22 @@ export const SiteStatus = () => {
 
   if (!report) return null;
   const { tone, text } = describeStatus(report);
+  if (report.updatesOff) {
+    return (
+      <>
+        <p className="g2k-site-status g2k-site-status--quiet">{text}</p>
+        <div className="g2k-site-notice g2k-site-notice--quiet">
+          <p>
+            <a href="/" rel="noopener noreferrer" target="_blank">
+              Open this server&apos;s copy of the site
+            </a>
+            . It shows what is published here. To see a draft, open it and press Preview. When updates are switched on
+            again, everything published here goes live.
+          </p>
+        </div>
+      </>
+    );
+  }
   const { site } = report;
   const isIdle = report.state !== 'running' && !['running', 'waiting', 'matches'].includes(site.standing);
   const findings = site.standing === 'stopped' ? (site.lastRun?.findings ?? []) : [];

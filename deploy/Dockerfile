@@ -49,6 +49,9 @@ RUN apk add --no-cache libc6-compat vips
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
+# This image has the redesign, which isn't launched. Until it is, nothing done in
+# this CMS may change the live site (spec 016, FR-003). Launch takes this out.
+ENV DISABLE_PUBLISH_PIPELINE=1
 
 # Run as a non-root user.
 RUN addgroup -g 1001 -S nodejs \

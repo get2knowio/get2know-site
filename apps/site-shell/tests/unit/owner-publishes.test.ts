@@ -101,6 +101,24 @@ describe('the announced date', () => {
     expect((await change({ ...cleared, _status: 'draft' }, { originalDoc: { id: 2 } })).announcedAt).toBeNull();
   });
 
+  it("isn't set while updates to the live site are off, and an earlier one is kept", async () => {
+    process.env.DISABLE_PUBLISH_PIPELINE = '1';
+    try {
+      const publish = { _status: 'published' };
+      expect((await change(publish, { originalDoc: { id: 2 } })).announcedAt).toBeNull();
+      expect((await change(publish, { operation: 'create' })).announcedAt).toBeNull();
+      // Taken down again: it was never on the live site, so its name stays protected.
+      expect((await change({ _status: 'draft' }, { originalDoc: { id: 1 } }, owner, { id: 1 })).announcedAt).toBeNull();
+      const row = { id: 1, announcedAt: '2026-01-01' };
+      expect((await change({ _status: 'draft' }, { originalDoc: { id: 1 } }, owner, row)).announcedAt).toBe('2026-01-01');
+    } finally {
+      delete process.env.DISABLE_PUBLISH_PIPELINE;
+    }
+    expect((await change({ _status: 'draft' }, { originalDoc: { id: 1 } }, owner, { id: 1 })).announcedAt).toEqual(
+      expect.any(String),
+    );
+  });
+
   it("isn't copied to a duplicate", async () => {
     const copy = await change({ _status: 'draft', announcedAt: '2026-01-01' }, { operation: 'create' });
     expect(copy.announcedAt).toBeNull();
