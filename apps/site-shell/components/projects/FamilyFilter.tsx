@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react';
 
+import { FilterButtons } from '@/components/ui/FilterButtons';
+
 export interface FilterGroup {
   id: string;
   /** On its button. A group without one shows only among all projects. */
@@ -18,7 +20,7 @@ export interface FilterGroup {
 export function FamilyFilter({ groups }: { groups: readonly FilterGroup[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const families = groups.filter((group) => group.label !== null);
+  const families = groups.flatMap((group) => (group.label === null ? [] : [{ ...group, label: group.label }]));
 
   const pick = (group: FilterGroup | null) => {
     setPicked(group?.id ?? null);
@@ -29,21 +31,15 @@ export function FamilyFilter({ groups }: { groups: readonly FilterGroup[] }) {
   return (
     <>
       {families.length > 1 ? (
-        <div className="site-filter" role="group" aria-label="Show projects by family">
-          {[null, ...families].map((group) => (
-            <button
-              key={group?.id ?? 'all'}
-              type="button"
-              className="site-filter__button label"
-              aria-pressed={picked === (group?.id ?? null)}
-              onClick={() => {
-                pick(group);
-              }}
-            >
-              {group?.label ?? 'All projects'}
-            </button>
-          ))}
-        </div>
+        <FilterButtons
+          label="Show projects by family"
+          all="All projects"
+          options={families}
+          picked={picked}
+          onPick={(id) => {
+            pick(families.find((family) => family.id === id) ?? null);
+          }}
+        />
       ) : null}
       <p className="sr-only" aria-live="polite">
         {said}

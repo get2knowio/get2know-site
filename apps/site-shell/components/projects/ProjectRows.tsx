@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { LifecycleBadge } from '@/components/ui/LifecycleBadge';
 import type { ProjectEntry } from '@/lib/projects/entry';
 
+import { Swatch } from './ProjectMarks';
+
 export interface ProjectRowsProps {
   projects: readonly (ProjectEntry & { note?: string })[];
   /** Under the name instead of beside it, for half the page's width. */
@@ -17,7 +19,7 @@ export function ProjectRows({ projects, isNarrow = false }: ProjectRowsProps) {
       {projects.map(({ slug, href, name, summary, note, lifecycle, ground, hasColor, isDraft }) => (
         <li key={slug} className="site-row">
           <Link href={href} className="site-row__name heading site-stretch">
-            {hasColor ? <span className="site-swatch" style={{ background: ground.ground }} /> : null}
+            <Swatch color={hasColor ? ground.ground : null} />
             {name}
           </Link>
           <p className="site-row__text body-sm muted">{note ?? summary}</p>

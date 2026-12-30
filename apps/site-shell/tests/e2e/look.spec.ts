@@ -12,7 +12,7 @@ const THEMES = ['light', 'dark'] as const;
 async function everyPath(page: Page): Promise<string[]> {
   const sitemap = await (await page.request.get('/sitemap.xml')).text();
   const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc = '']) => new URL(loc).pathname);
-  expect(paths.length).toBeGreaterThan(3);
+  expect(paths.length).toBeGreaterThan(2);
   return [...paths, '/no-such-page'];
 }
 

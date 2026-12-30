@@ -4,13 +4,14 @@ import { publishedOrAuth } from '../collections/access/published';
 import { validLinkUrl } from '../collections/fields/link-url';
 import { rowLabel } from '../collections/fields/row-label';
 import { onPublishGlobal, rememberPublicGlobal } from '../collections/hooks/publish';
+import { aboutPreviewUrl } from '../collections/preview';
 
 const familyBlurb = (name: string, label: string): Field => ({
   name,
   type: 'group',
   label,
   fields: [
-    { name: 'title', type: 'text', admin: { description: 'A few words, such as who it is for.' } },
+    { name: 'title', type: 'text', admin: { description: 'A few words, such as who it is for. A family with neither field filled in isn’t shown.' } },
     {
       name: 'description',
       type: 'textarea',
@@ -22,15 +23,19 @@ const familyBlurb = (name: string, label: string): Field => ({
 });
 
 /**
- * The About page of the new design (spec 013, FR-022). It starts empty and
- * unpublished: the wording is settled when launch content is written.
+ * The About page of the new design (spec 013, FR-022; spec 019). It starts
+ * empty and unpublished: the wording is settled when launch content is written.
+ * Until it is published there is no such page and nothing links to it.
  */
 export const About: GlobalConfig = {
   slug: 'about',
   label: 'About',
   admin: {
     group: 'Write',
-    description: 'The About page of the new design. Not on the current site.',
+    description:
+      'The About page of the new design. Publishing it also puts About in the menu and footer, and unpublishing takes both away. Not on the current site.',
+    livePreview: { url: aboutPreviewUrl },
+    preview: () => aboutPreviewUrl,
   },
   access: { read: publishedOrAuth },
   versions: { drafts: true },
@@ -47,7 +52,7 @@ export const About: GlobalConfig = {
               name: 'headline',
               type: 'text',
               required: true,
-              admin: { description: 'The large line at the top of the page.' },
+              admin: { description: 'The large line at the top of the page, and all it needs.' },
             },
             {
               name: 'introduction',
@@ -111,10 +116,10 @@ export const About: GlobalConfig = {
                   name: 'portrait',
                   type: 'upload',
                   relationTo: 'media',
-                  admin: { description: 'A photo from Images. Its alt text is edited on the image itself.' },
+                  admin: { description: 'A photo from Images, cut to a tall shape here and to a circle beside posts. Its alt text is edited on the image itself.' },
                 },
-                { name: 'name', type: 'text', admin: { description: 'Shown beside the portrait.' } },
-                { name: 'role', type: 'text', admin: { description: 'The line under the name.' } },
+                { name: 'name', type: 'text', admin: { description: 'Shown beside the portrait, and as the author of every post. Without it, neither shows.' } },
+                { name: 'role', type: 'text', admin: { description: 'The line under the name, here and at the end of every post.' } },
                 { name: 'biography', type: 'textarea', admin: { description: 'One paragraph.' } },
                 {
                   name: 'quote',
@@ -159,7 +164,7 @@ export const About: GlobalConfig = {
         },
         {
           label: 'Contact',
-          description: 'The box at the end of the page.',
+          description: 'The box at the end of the page, beside a link to the studio on GitHub. With nothing here, the box goes too.',
           fields: [
             {
               name: 'contact',
@@ -181,7 +186,7 @@ export const About: GlobalConfig = {
                       type: 'text',
                       label: 'Button address',
                       validate: validLinkUrl,
-                      admin: { width: '60%', description: 'Where the button goes.' },
+                      admin: { width: '60%', description: 'Where the button goes: https://, mailto: or / for a page on this site.' },
                     },
                   ],
                 },

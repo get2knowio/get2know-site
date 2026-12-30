@@ -53,6 +53,9 @@ next-env.d.ts
 # build:static stashes these server-only route trees for the duration of the export
 .payload-group.stashed/
 .preview-routes.stashed/
+.about-route.stashed/
+.post-route.stashed/
+.project-route.stashed/
 .next-server-types.stashed/
 # what build:static found, for the deploy step and the dashboard
 .site-update-report.json

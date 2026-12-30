@@ -160,6 +160,12 @@ describe('checkSite', () => {
     expect(kinds({ files: [{ filename: 'lamp-320x180.jpg', source: 'media' }] })).toEqual(['image']);
   });
 
+  it('finds a sharing picture made from an image', () => {
+    write('media/share/a lamp.png.jpg', Buffer.from('x'));
+    expect(kinds({ files: [{ filename: 'a lamp.png', source: 'media' }] })).toEqual(['image']);
+    expect(kinds({ files: [{ filename: 'lamp.png', source: 'media' }] })).toEqual([]);
+  });
+
   it('refuses a page, a sitemap line and a feed entry for anything unpublished', () => {
     write('blog/secret.html', '<p>A post that was taken down</p>');
     write('sitemap.xml', '<url><loc>https://example.org/blog/secret</loc></url>');

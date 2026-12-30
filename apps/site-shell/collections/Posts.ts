@@ -2,6 +2,7 @@ import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import type { CollectionConfig, Field } from 'payload';
 import { select } from 'payload/shared';
 
+import { TOPICS } from '../lib/blog/topics';
 import { toNoonUtc } from '../lib/cms/day-only-date';
 
 import { publishedOrAuth } from './access/published';
@@ -56,13 +57,6 @@ const heroField: Field = {
   ],
 };
 
-/** The blog's fixed topics (spec 013, FR-018). The new blog filter depends on them. */
-const TOPICS = [
-  { label: 'Agentic engineering', value: 'agentic-engineering' },
-  { label: 'Trust by design', value: 'trust-by-design' },
-  { label: 'Building platforms', value: 'building-platforms' },
-  { label: 'Applied intelligence', value: 'applied-intelligence' },
-];
 const MAX_TOPICS = 3;
 
 /**
@@ -163,7 +157,7 @@ export const Posts: CollectionConfig = {
       name: 'topics',
       type: 'select',
       hasMany: true,
-      options: TOPICS,
+      options: [...TOPICS],
       validate: (value, options) =>
         Array.isArray(value) && value.length > MAX_TOPICS
           ? `Pick up to ${MAX_TOPICS} topics.`
@@ -172,7 +166,7 @@ export const Posts: CollectionConfig = {
         position: 'sidebar',
         isSortable: true,
         description:
-          'For the filter on the new blog page. Up to three, and the first is the label beside the post. Not on the current site.',
+          'For the buttons on the new blog page. Up to three, and the first is the label beside the post and above its title. Not on the current site.',
       },
     },
     {
@@ -185,7 +179,7 @@ export const Posts: CollectionConfig = {
         appearance: 'drawer',
         isSortable: true,
         description:
-          'The projects this post is about, for the new project pages. The list you pick from has a Status column that says which are drafts. Not on the current site.',
+          'The projects this post is about. It names them in the blog’s list and at its end, and their new pages list it. The list you pick from has a Status column that says which are drafts, and those stay hidden. Not on the current site.',
       },
     },
     {

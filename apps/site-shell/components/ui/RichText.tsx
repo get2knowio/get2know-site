@@ -3,6 +3,7 @@ import React from 'react';
 
 import type { Post, Project } from '@/payload-types';
 import { leavesSite } from '@/lib/links';
+import { headingsIn, levelOf, type Heading } from '@/lib/rich-text/headings';
 import { resolveMedia } from '@/lib/cms/media';
 
 import { CodeBlock } from './CodeBlock';
@@ -26,7 +27,7 @@ export interface RichTextProps {
   drawings?: Readonly<Record<string, () => JSX.Element>>;
 }
 
-type Options = Omit<RichTextProps, 'data'>;
+type Options = Omit<RichTextProps, 'data'> & { headings: ReadonlyMap<object, Heading> };
 
 function textFormat(node: LexNode, content: string): ReactNode {
   const format = typeof node.format === 'number' ? node.format : 0;
@@ -113,11 +114,6 @@ function renderBlock(node: LexNode, key: string, options: Options): ReactNode {
   }
 }
 
-/** The page has its own h1, so one typed in the body becomes an h2 (FR-025). */
-function headingTag(tag: unknown): 'h2' | 'h3' | 'h4' | 'h5' | 'h6' {
-  return tag === 'h3' || tag === 'h4' || tag === 'h5' || tag === 'h6' ? tag : 'h2';
-}
-
 function renderNode(node: LexNode, key: string, options: Options): ReactNode {
   switch (node.type) {
     case 'text':
@@ -127,8 +123,8 @@ function renderNode(node: LexNode, key: string, options: Options): ReactNode {
     case 'paragraph':
       return <p>{renderChildren(node.children, key, options)}</p>;
     case 'heading': {
-      const Tag = headingTag(node.tag);
-      return <Tag>{renderChildren(node.children, key, options)}</Tag>;
+      const Tag = `h${levelOf(node)}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+      return <Tag id={options.headings.get(node)?.id}>{renderChildren(node.children, key, options)}</Tag>;
     }
     case 'quote':
       return <blockquote>{renderChildren(node.children, key, options)}</blockquote>;
@@ -175,5 +171,5 @@ function renderNode(node: LexNode, key: string, options: Options): ReactNode {
 export function RichText({ data, ...options }: RichTextProps): JSX.Element | null {
   const children = data?.root?.children;
   if (!Array.isArray(children)) return null;
-  return <div className="g2k-prose">{renderChildren(children, 'lex', options)}</div>;
+  return <div className="g2k-prose">{renderChildren(children, 'lex', { ...options, headings: headingsIn(data) })}</div>;
 }

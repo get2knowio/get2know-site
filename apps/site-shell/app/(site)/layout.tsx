@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { SiteDocument } from '@/components/site/SiteDocument';
+import { getAboutLinks } from '@/lib/cms/about';
 import { getGlobalSEOConfig, buildCanonicalUrl, resolveShareImageUrl } from '@/lib/seo';
 
 const globalConfig = getGlobalSEOConfig();
@@ -37,6 +38,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
-  return <SiteDocument>{children}</SiteDocument>;
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  return <SiteDocument about={await getAboutLinks()}>{children}</SiteDocument>;
 }

@@ -30,6 +30,8 @@ All paths are under `apps/site-shell/`.
 - **A project's color** comes from its CMS entry. Put `groundStyle(groundOf(project.color))` and the class
   `g2k-ground` on an element, and every shared part inside is drawn on that color, the same in both
   themes. Never tie a color to a project's name in the code.
+- **A project named among other things**, in a list of posts or on About, gets `ProjectMarks`: a small square of
+  its color and a link. The page around it stays in the studio's colors, so a colored page means a project.
 - **Every color pair in use** is listed in `tests/unit/design-tokens.test.ts`. Add a new pair there.
 - **Headings are Manrope, text is Inter, code and small labels are JetBrains Mono.** Set size with a
   type class (`display-lg`, `body-sm`, `meta`…), next to the part's own class.

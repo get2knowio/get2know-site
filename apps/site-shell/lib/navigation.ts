@@ -1,13 +1,16 @@
+import { NO_ABOUT, type AboutLinks } from './about/links';
 import type { NavigationLink, NavigationPath } from './types';
 
 /** The organization, which lists every public repository there. */
 export const GITHUB_URL = 'https://github.com/get2knowio';
 
+const ABOUT_PATH = '/about';
+
 const REQUIRED_PATHS: NavigationPath[] = ['/projects', '/blog', GITHUB_URL];
 
 /**
- * The menu, in order. The logo leads home, so there is no Home item. About
- * goes between Blog and GitHub when its page exists (spec 019).
+ * The menu, in order. The logo leads home, so there is no Home item. About is
+ * left out while its page isn't published (spec 019, FR-020).
  */
 const NAVIGATION_LINKS: NavigationLink[] = [
   {
@@ -25,10 +28,17 @@ const NAVIGATION_LINKS: NavigationLink[] = [
     isPrimary: true,
   },
   {
+    label: 'About',
+    path: ABOUT_PATH,
+    description: 'What the studio is for, and who is behind it.',
+    order: 2,
+    isPrimary: true,
+  },
+  {
     label: 'GitHub',
     path: GITHUB_URL,
     description: 'The source of every public project.',
-    order: 2,
+    order: 3,
     isPrimary: true,
   },
 ];
@@ -46,8 +56,8 @@ if (missingPaths.length > 0) {
   );
 }
 
-export function getNavigationLinks(): NavigationLink[] {
-  return orderedLinks.map((link) => ({ ...link }));
+export function getNavigationLinks({ hasPage }: Pick<AboutLinks, 'hasPage'> = NO_ABOUT): NavigationLink[] {
+  return orderedLinks.filter(({ path }) => hasPage || path !== ABOUT_PATH).map((link) => ({ ...link }));
 }
 
 export function findNavigationLink(path: NavigationPath): NavigationLink | undefined {

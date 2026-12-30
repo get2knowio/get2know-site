@@ -42,3 +42,22 @@ type Ordered = Pick<Project, 'name' | 'order'>;
 export const byOrder = (a: Ordered, b: Ordered): number =>
   // Without a number, both are Infinity, and `||` goes on from NaN to the name.
   (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name, 'en');
+
+/** Even less of it, for where a post or the About page names a project (spec 019, FR-022). */
+export interface ProjectMark {
+  slug: string;
+  href: string;
+  name: string;
+  /** Its color, or nothing. */
+  color: string | null;
+  /** Only ever true in a preview. */
+  isDraft: boolean;
+}
+
+export const projectMark = ({ slug, name, color, _status }: Project): ProjectMark => ({
+  slug,
+  href: `/projects/${slug}`,
+  name,
+  color: color ? groundOf(color).ground : null,
+  isDraft: _status !== 'published',
+});

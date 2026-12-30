@@ -36,8 +36,10 @@ import {
 } from '../lib/build/prune-export-media';
 import { removePrivateArtwork } from '../lib/build/private-artwork';
 import { publishArtwork } from '../lib/build/public-artwork';
+import { writeShareImages } from '../lib/build/share-images';
 import { PRIVATE_ARTWORK_DIR } from '../lib/cms/private-artwork.mjs';
 import { artworkOf } from '../lib/cms/public-artwork';
+import { postShareImage } from '../lib/cms/share-image';
 import { FACTS_ENV, readFactsFor, type FactsByRepository } from '../lib/projects/github';
 import { checkSite } from '../lib/site-update/check';
 import {
@@ -50,10 +52,36 @@ import {
 import { clearReport, EXIT_STOPPED, writeReport } from '../lib/site-update/report';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Server-only artifacts, each stashed at a sibling path for the build.
-const serverOnlyRoutes = [
+async function anyPublished(cms: Payload, collection: 'posts' | 'projects'): Promise<boolean> {
+  const { totalDocs } = await cms.count({ collection, where: { _status: { equals: 'published' } } });
+  return totalDocs > 0;
+}
+
+// What the export must not build, each stashed at a sibling path for the build.
+const stashedRoutes = [
   { label: '(payload) admin group', dir: path.join(appRoot, 'app', '(payload)'), stash: path.join(appRoot, '.payload-group.stashed') },
   { label: 'draft-preview routes', dir: path.join(appRoot, 'app', '(site)', 'preview'), stash: path.join(appRoot, '.preview-routes.stashed') },
+  {
+    label: 'unpublished About page',
+    dir: path.join(appRoot, 'app', '(site)', 'about'),
+    stash: path.join(appRoot, '.about-route.stashed'),
+    // The export has a file for every page it knows, so a page that isn't
+    // published has to be unknown to it (spec 019, FR-020).
+    isNeeded: async (cms: Payload) => (await cms.findGlobal({ slug: 'about', depth: 0 }))._status === 'published',
+  },
+  // Next refuses to export a route that has no page at all to make.
+  {
+    label: 'post page (there are no posts)',
+    dir: path.join(appRoot, 'app', '(site)', 'blog', '[slug]'),
+    stash: path.join(appRoot, '.post-route.stashed'),
+    isNeeded: (cms: Payload) => anyPublished(cms, 'posts'),
+  },
+  {
+    label: 'project page (there are no projects)',
+    dir: path.join(appRoot, 'app', '(site)', 'projects', '[slug]'),
+    stash: path.join(appRoot, '.project-route.stashed'),
+    isNeeded: (cms: Payload) => anyPublished(cms, 'projects'),
+  },
   // Next rewrites tsconfig.json's `include` to cover `<distDir>/types/**/*.ts`,
   // and never drops the entry a previous build added. So after a server build
   // the static build still type-checks `.next-server/types/`, whose generated
@@ -101,7 +129,7 @@ function moveDir(src: string, dest: string): void {
 }
 
 function restore(): void {
-  for (const { dir, stash } of serverOnlyRoutes) {
+  for (const { dir, stash } of stashedRoutes) {
     if (!movedAway.has(stash)) continue;
     // `dir` can still exist when moveDir died between the copy and the delete;
     // the stash is then a redundant copy, so drop it rather than clobbering.
@@ -120,7 +148,7 @@ function restore(): void {
  * on a leftover stash and the site silently stops updating.
  */
 function recoverLeftovers(): void {
-  for (const { label, dir, stash } of serverOnlyRoutes) {
+  for (const { label, dir, stash } of stashedRoutes) {
     if (!existsSync(stash)) continue;
     if (existsSync(dir)) {
       rmSync(stash, { recursive: true, force: true });
@@ -274,8 +302,9 @@ try {
     console.warn(`build:static — GitHub didn't answer for ${unread.length} project(s); their pages go without those facts.`);
   }
 
-  for (const { label, dir, stash } of serverOnlyRoutes) {
-    if (!existsSync(dir)) continue;
+  for (const route of stashedRoutes) {
+    const { label, dir, stash } = route;
+    if (!existsSync(dir) || ('isNeeded' in route && (await route.isNeeded(cms)))) continue;
     // Marked before the move, not after: a moveDir that fails partway must
     // still be undone by restore().
     movedAway.add(stash);
@@ -377,6 +406,15 @@ try {
     if (oversized.length > 0) {
       throw new Error(oversizedMediaMessage(oversized, undefined, recompressed.attempts));
     }
+
+    const { docs: publishedPosts } = await cms.find({
+      collection: 'posts',
+      depth: 1,
+      pagination: false,
+      where: { _status: { equals: 'published' } },
+    });
+    const shared = await writeShareImages(outDir, mediaDir, publishedPosts.flatMap((post) => postShareImage(post) ?? []));
+    if (shared.length > 0) console.log(`build:static — wrote ${shared.length} sharing picture(s) for posts.`);
 
     // Last, over the files exactly as they would be sent: nothing about a
     // project that hasn't been announced may be in them (spec 014). The CMS is
