@@ -156,6 +156,7 @@ export const SiteStatus = () => {
   const { site } = report;
   const isIdle = report.state !== 'running' && !['running', 'waiting', 'matches'].includes(site.standing);
   const findings = site.standing === 'stopped' ? (site.lastRun?.findings ?? []) : [];
+  const unread = site.lastRun?.unread ?? [];
   const hasName = findings.some((finding) => finding.kind === 'name');
   const isBad = tone === 'bad' || site.stillLive.length > 0;
 
@@ -164,6 +165,21 @@ export const SiteStatus = () => {
       <p aria-live="polite" className={`g2k-site-status g2k-site-status--${tone}`}>
         {text}
       </p>
+      {unread.length > 0 && (
+        <div className="g2k-site-notice g2k-site-notice--quiet">
+          <p>
+            GitHub didn&apos;t answer for{' '}
+            {unread.map((project, index) => (
+              <React.Fragment key={project.id}>
+                {index > 0 && (index === unread.length - 1 ? ' and ' : ', ')}
+                <a href={editPath('projects', project.id)}>{project.title}</a>
+              </React.Fragment>
+            ))}
+            , so {unread.length === 1 ? 'its page leaves' : 'their pages leave'} out the latest release and license. The
+            next update asks again. If this keeps happening, check that the repository is public and its name is right.
+          </p>
+        </div>
+      )}
       {(isIdle || site.stillLive.length > 0) && (
         <div className={`g2k-site-notice${isBad ? '' : ' g2k-site-notice--quiet'}`}>
           {findings.length > 0 && (

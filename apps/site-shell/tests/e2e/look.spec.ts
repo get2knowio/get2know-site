@@ -125,8 +125,12 @@ test('everything to press is at least 44px high on a touch screen', async ({ bro
     await page.goto(at);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('a, button')]
-        .filter((el) => el.offsetParent && !el.closest('.g2k-prose') && el.getBoundingClientRect().height < 44)
-        .map((el) => `${el.textContent} ${el.getBoundingClientRect().height}`),
+        .filter((el) => el.offsetParent && !el.closest('.g2k-prose'))
+        // A stretched link is as large as the card or row it covers.
+        .map((el) => ({ el, box: el.matches('.site-stretch') ? getComputedStyle(el, '::after') : getComputedStyle(el) }))
+        .map(({ el, box }) => ({ el, height: Math.max(el.getBoundingClientRect().height, parseFloat(box.height) || 0) }))
+        .filter(({ height }) => height < 44)
+        .map(({ el, height }) => `${el.textContent} ${height}`),
     );
     expect.soft(small, at).toEqual([]);
   }

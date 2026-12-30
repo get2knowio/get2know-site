@@ -184,11 +184,12 @@ async function syncCustomRules(
   amplify: AmplifyClient,
   appId: string,
   files: string[],
+  withdrawn: readonly string[],
 ): Promise<CustomRule[]> {
   const template = JSON.parse(await readFile(redirectsFile, 'utf8')) as RuleTemplateEntry[];
-  const rules = expandCustomRules(template, files.map(amplifyKey));
+  const rules = expandCustomRules(template, files.map(amplifyKey), withdrawn);
   const generated = rules.filter((r) => r.status === '301' && r.source === `${r.target}/`).length;
-  console.log(`[deploy] update-app: ${rules.length} rules (${generated} trailing-slash)`);
+  console.log(`[deploy] update-app: ${rules.length} rules (${generated} trailing-slash, ${rules.filter((r) => r.status === '302').length} forwards)`);
   await amplify.send(new UpdateAppCommand({ appId, customRules: rules }));
   return rules;
 }
@@ -264,7 +265,7 @@ async function main(): Promise<void> {
   //    surface it after the swap instead of aborting here.
   let rulesError: unknown = null;
   try {
-    await syncCustomRules(amplify, appId, files);
+    await syncCustomRules(amplify, appId, files, report.withdrawn);
   } catch (err) {
     rulesError = err;
     console.error('[deploy] update-app FAILED — redirect rules are now stale:', err);

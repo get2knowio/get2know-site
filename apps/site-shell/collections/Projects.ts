@@ -17,8 +17,7 @@ import { tidyRelatedProjects } from './hooks/related-projects';
 import { livePreviewUrl, previewButtonUrl } from './preview';
 
 /**
- * Portfolio projects (US1). Mirrors lib/projects/schema.ts. `details` (the
- * markdown body today) imports into the rich-text `body`.
+ * Portfolio projects (US1). `details` is the write-up at the end of its page.
  *
  * Spec 013 adds the fields the redesign needs (./fields/project-page.ts). The
  * current site doesn't read those. It still reads `status`, `tier` and `hero`,

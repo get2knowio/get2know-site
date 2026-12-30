@@ -6,6 +6,7 @@ import {
   expandCustomRules,
   exportedRoutes,
   trailingSlashRules,
+  withdrawnRules,
   type RuleTemplateEntry,
 } from '@/lib/build/amplify-rules';
 
@@ -75,6 +76,28 @@ describe('committed deploy/amplify-redirects.json', () => {
     const lastApex = rules.map((r) => r.source.startsWith('https://get2know.io')).lastIndexOf(true);
     const firstOther = rules.findIndex((r) => !r.source.startsWith('https://get2know.io'));
     expect(lastApex).toBeLessThan(firstOther);
+  });
+});
+
+describe('projects that were taken down (spec 018, FR-027)', () => {
+  const committed = JSON.parse(
+    readFileSync(join(__dirname, '../../../../deploy/amplify-redirects.json'), 'utf8'),
+  ) as RuleTemplateEntry[];
+
+  it('forwards their addresses for now, ahead of the "not found" page', () => {
+    const rules = expandCustomRules(committed, EXPORT_KEYS, ['lantern']);
+    expect(rules.slice(-3)).toEqual([
+      { source: '/projects/lantern', target: '/projects', status: '302' },
+      { source: '/projects/lantern/', target: '/projects', status: '302' },
+      expect.objectContaining({ source: '/<*>' }),
+    ]);
+  });
+
+  it('never forwards an address that has a page again', () => {
+    expect(withdrawnRules(['remo', 'lantern', 'lantern'], EXPORT_KEYS).map(({ source }) => source)).toEqual([
+      '/projects/lantern',
+      '/projects/lantern/',
+    ]);
   });
 });
 

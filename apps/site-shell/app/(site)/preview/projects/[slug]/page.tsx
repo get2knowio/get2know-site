@@ -6,8 +6,9 @@
 
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getCmsProjectDetail } from '@/lib/cms/view-models';
-import { ProjectDetailView } from '@/components/projects/ProjectDetailView';
+import { getProjectPage } from '@/lib/cms/project-pages';
+import { getProjectBySlug } from '@/lib/cms/projects';
+import { ProjectPageView } from '@/components/projects/ProjectPageView';
 import { PreviewBridge } from '@/components/preview';
 import { isSignedIn, requireSignIn } from '@/lib/cms/preview-access';
 
@@ -20,9 +21,9 @@ interface PreviewParams {
 export async function generateMetadata({ params }: PreviewParams): Promise<Metadata> {
   if (!(await isSignedIn())) return { title: 'Preview', robots: { index: false, follow: false } };
   const { slug } = await params;
-  const detail = await getCmsProjectDetail(slug, true);
+  const project = await getProjectBySlug(slug, true);
   return {
-    title: detail ? `Preview · ${detail.model.name}` : 'Preview · Project Not Found',
+    title: project ? `Preview · ${project.name}` : 'Preview · Project Not Found',
     robots: { index: false, follow: false },
   };
 }
@@ -30,16 +31,16 @@ export async function generateMetadata({ params }: PreviewParams): Promise<Metad
 export default async function ProjectPreviewPage({ params }: PreviewParams) {
   const { slug } = await params;
   await requireSignIn(`/preview/projects/${encodeURIComponent(slug)}`);
-  const detail = await getCmsProjectDetail(slug, true);
+  const project = await getProjectPage(slug, true);
 
-  if (!detail) {
+  if (!project) {
     notFound();
   }
 
   return (
     <>
       <PreviewBridge />
-      <ProjectDetailView detail={detail} preview />
+      <ProjectPageView project={project} preview />
     </>
   );
 }

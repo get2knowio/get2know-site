@@ -110,9 +110,10 @@ const filePattern = (file: ProjectFile): RegExp => {
   const name = escapeRegExp(file.filename.normalize('NFC'));
   // An artwork file can share its name with an ordinary image, so it only
   // counts at an artwork address. A copy is caught by its contents below.
-  // The site's own copies are at `/artwork/lantern.svg` and `/artwork/720/lantern.png.webp`.
+  // The site's own copies are at `/artwork/lantern.svg`, `/artwork/720/lantern.png.webp`
+  // and `/artwork/share/lantern.png.jpg`.
   return file.source === 'artwork'
-    ? new RegExp(`(?:private-artwork|artwork(?:/file|/\\d+)?)/${name}(?:\\.webp)?(?![\\w.-])`, 'i')
+    ? new RegExp(`(?:private-artwork|artwork(?:/file|/\\d+|/share)?)/${name}(?:\\.webp|\\.jpg)?(?![\\w.-])`, 'i')
     : new RegExp(`media/(?:file/)?${name}(?![\\w.-])`, 'i');
 };
 

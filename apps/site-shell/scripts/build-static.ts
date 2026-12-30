@@ -37,9 +37,16 @@ import {
 import { removePrivateArtwork } from '../lib/build/private-artwork';
 import { publishArtwork } from '../lib/build/public-artwork';
 import { PRIVATE_ARTWORK_DIR } from '../lib/cms/private-artwork.mjs';
-import { artworkForBand } from '../lib/home/band';
+import { artworkOf } from '../lib/cms/public-artwork';
+import { FACTS_ENV, readFactsFor, type FactsByRepository } from '../lib/projects/github';
 import { checkSite } from '../lib/site-update/check';
-import { filesUsedBy, readPublishedEntries, readSiteContent, SITE_COLLECTIONS } from '../lib/site-update/content';
+import {
+  filesUsedBy,
+  readPublishedEntries,
+  readSiteContent,
+  readWithdrawnProjects,
+  SITE_COLLECTIONS,
+} from '../lib/site-update/content';
 import { clearReport, EXIT_STOPPED, writeReport } from '../lib/site-update/report';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -168,12 +175,12 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
  * we return normally, so the caller still runs restore() and puts the stashed
  * route trees back. The publish hook's watchdog (#63) is the outer backstop.
  */
-function runNextBuild(): Promise<{ status: number | null; timedOut: boolean }> {
+function runNextBuild(facts: FactsByRepository): Promise<{ status: number | null; timedOut: boolean }> {
   return new Promise((resolve) => {
     const child = spawn('next', ['build'], {
       cwd: appRoot,
       stdio: 'inherit',
-      env: { ...process.env, STATIC_EXPORT: '1' },
+      env: { ...process.env, STATIC_EXPORT: '1', [FACTS_ENV]: JSON.stringify(facts) },
       detached: true,
     });
     nextBuild = child;
@@ -254,6 +261,19 @@ try {
   const cms = await openCms();
   const entries = await readPublishedEntries(cms);
 
+  // Before the pages are made, so that each one says the same, and GitHub is
+  // asked once. An update never waits for it long, or stops because of it.
+  const { docs: withRepository } = await cms.find({
+    collection: 'projects',
+    depth: 0,
+    pagination: false,
+    where: { _status: { equals: 'published' } },
+  });
+  const { facts, unread } = await readFactsFor(withRepository);
+  if (unread.length > 0) {
+    console.warn(`build:static — GitHub didn't answer for ${unread.length} project(s); their pages go without those facts.`);
+  }
+
   for (const { label, dir, stash } of serverOnlyRoutes) {
     if (!existsSync(dir)) continue;
     // Marked before the move, not after: a moveDir that fails partway must
@@ -263,7 +283,7 @@ try {
     console.log(`build:static — ${label} stashed for the static export.`);
   }
 
-  const result = await runNextBuild();
+  const result = await runNextBuild(facts);
 
   restore();
 
@@ -297,9 +317,9 @@ try {
     const shown = await publishArtwork(
       outDir,
       path.join(mediaDir, PRIVATE_ARTWORK_DIR),
-      artworkForBand(publishedProjects),
+      artworkOf(publishedProjects),
     );
-    if (shown.length > 0) console.log(`build:static — wrote ${shown.length} artwork file(s) for the homepage.`);
+    if (shown.length > 0) console.log(`build:static — wrote ${shown.length} artwork file(s) for the site.`);
 
     // Success path only, and deliberately after the move to out/ — processing
     // the scratch distDir would leave a half-processed tree behind if the move
@@ -364,7 +384,7 @@ try {
     const checkStarted = Date.now();
     const findings = checkSite(outDir, await readSiteContent(cms, mediaDir));
     const seconds = ((Date.now() - checkStarted) / 1000).toFixed(1);
-    writeReport(appRoot, { entries, findings });
+    writeReport(appRoot, { entries, findings, withdrawn: await readWithdrawnProjects(cms), unread });
     if (findings.length > 0) {
       // No names here: the log can be read by people the dashboard can't (FR-021).
       console.error(

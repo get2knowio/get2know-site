@@ -25,6 +25,10 @@
     "_generated": "trailing-slash"
   },
   {
+    "_comment": "SLOT — deploy-static.ts replaces this entry with a 302 to /projects for each project that was public and has been unpublished in the CMS (spec 018), so its old links lead somewhere. Temporary, because publishing it again brings the page back. A project that was never public gets no rule: a forward would show that it exists.",
+    "_generated": "withdrawn-projects"
+  },
+  {
     "_comment": "Multi-page static site (NOT a SPA): unmatched routes must return a real 404. Status MUST be 404-200, which despite the name serves the target body with a TRUE 404 status — verified. The alternatives are both wrong: status '404' performs a 302 to /404.html which then returns 200 (a soft-404 that crawlers index as real content), and omitting this rule entirely yields a 404 status with an EMPTY body.",
     "source": "/<*>",
     "target": "/404.html",

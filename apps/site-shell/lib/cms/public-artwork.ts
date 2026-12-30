@@ -1,5 +1,6 @@
 /**
- * How a published project's logo and screenshot reach the site (spec 017, FR-015).
+ * How a published project's logo and screenshot reach the site (spec 017, FR-015;
+ * spec 018, FR-035).
  *
  * The originals are private and stay so (./private-artwork.mjs). The finished
  * site gets copies under `/artwork/`, in the sizes the page uses, written by
@@ -10,7 +11,7 @@
  * Every copy keeps the original's whole file name, so the check before each
  * update can recognize one that shouldn't be there (lib/site-update/check.ts).
  */
-import type { Artwork } from '@/payload-types';
+import type { Artwork, Project } from '@/payload-types';
 
 export const PUBLIC_ARTWORK_DIR = 'artwork';
 
@@ -25,6 +26,8 @@ export interface ArtworkCopy {
   to: string;
   /** For a screenshot, the width to make it. Logos are copied. */
   width?: number;
+  /** For a screenshot cropped to the shape that social sites show. */
+  isShareImage?: boolean;
 }
 
 export interface ArtworkImage {
@@ -86,3 +89,28 @@ export function publicScreenshot(ref: ArtworkRef, exporting = isExport()): Publi
     copies,
   };
 }
+
+/**
+ * The picture that social sites show with a link to the project's page. A JPEG,
+ * because some of them don't show WebP. Only for the finished site.
+ */
+export function publicShareImage(ref: ArtworkRef): { url: string; alt: string; copy: ArtworkCopy } | null {
+  if (!ref || typeof ref !== 'object' || !ref.filename) return null;
+  const copy: ArtworkCopy = { from: ref.filename, to: `share/${ref.filename}.jpg`, isShareImage: true };
+  return { url: publicUrl(copy), alt: ref.alt ?? '', copy };
+}
+
+/**
+ * Every file the published projects' pages may use. What no page mentions isn't
+ * written (lib/build/public-artwork.ts).
+ */
+export const artworkOf = (projects: readonly Pick<Project, 'logo' | 'name' | 'picture'>[]): ArtworkCopy[] =>
+  projects.flatMap(({ logo, name, picture }) => {
+    const screenshot = picture?.kind === 'screenshot' ? picture.screenshot : null;
+    const share = publicShareImage(screenshot);
+    return [
+      ...(publicLogo(logo, name)?.copies ?? []),
+      ...(publicScreenshot(screenshot)?.copies ?? []),
+      ...(share ? [share.copy] : []),
+    ];
+  });

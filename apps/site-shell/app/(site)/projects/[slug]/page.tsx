@@ -1,17 +1,18 @@
 /**
- * Project Detail Page — rendered from the CMS (US2 / T027).
- * @see /specs/010-projects-section/contracts/routes.md
+ * One project's page, from the CMS (spec 018).
  *
- * Published content only, and fully prerenderable — draft rendering lives on
- * the server-only `/preview/projects/[slug]` route (FR-016), which is excluded
- * from the static export.
+ * Published content only, and fully prerenderable: draft rendering lives on
+ * the server-only `/preview/projects/[slug]` route (spec 012, FR-016), which is
+ * excluded from the static export.
  */
 
 import type { Metadata } from 'next';
-import { getCmsProjectDetail } from '@/lib/cms/view-models';
-import { getProjectSlugs } from '@/lib/cms/projects';
-import { ProjectDetailView } from '@/components/projects/ProjectDetailView';
+
 import ProjectNotFound from '@/components/projects/ProjectNotFound';
+import { ProjectPageView } from '@/components/projects/ProjectPageView';
+import { getProjectPage } from '@/lib/cms/project-pages';
+import { getProjectBySlug, getProjectSlugs } from '@/lib/cms/projects';
+import { publicShareImage } from '@/lib/cms/public-artwork';
 import { buildPageMetadata } from '@/lib/seo';
 
 interface PageParams {
@@ -28,31 +29,22 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getCmsProjectDetail(slug);
+  const project = await getProjectBySlug(slug);
+  if (!project) return { title: 'Project Not Found' };
 
-  if (!detail) {
-    return { title: 'Project Not Found' };
-  }
-
-  const override: Parameters<typeof buildPageMetadata>[0] = {
-    title: detail.model.name,
-    description: detail.model.summary,
-  };
-
-  if (detail.model.image) {
-    override.shareImage = { url: detail.model.image.src, alt: detail.model.image.alt };
-  }
-
-  return buildPageMetadata(override, `/projects/${slug}`);
+  const share = project.picture?.kind === 'screenshot' ? publicShareImage(project.picture.screenshot) : null;
+  return buildPageMetadata(
+    {
+      title: project.name,
+      description: project.summary,
+      ...(share ? { shareImage: { url: share.url, alt: share.alt } } : {}),
+    },
+    `/projects/${slug}`
+  );
 }
 
-export default async function ProjectPage({ params }: PageParams) {
+export default async function ProjectRoute({ params }: PageParams) {
   const { slug } = await params;
-  const detail = await getCmsProjectDetail(slug);
-
-  if (!detail) {
-    return <ProjectNotFound attemptedSlug={slug} />;
-  }
-
-  return <ProjectDetailView detail={detail} />;
+  const project = await getProjectPage(slug);
+  return project ? <ProjectPageView project={project} /> : <ProjectNotFound attemptedSlug={slug} />;
 }

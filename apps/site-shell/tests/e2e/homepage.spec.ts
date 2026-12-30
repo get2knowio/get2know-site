@@ -77,7 +77,12 @@ test('works by keyboard, and a tab leads on to its project', async ({ page }) =>
   const href = await link.getAttribute('href');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${href}$`));
-  // Away from the homepage, the logo has the studio's own colors again.
+  // The project's page keeps the logo's 2 in its color.
+  const ground = await page.locator('.site-project-hero').evaluate((hero) => getComputedStyle(hero).backgroundColor);
+  await expect(page.locator('.g2k-nav .g2k-logo__square')).toHaveCSS('fill', ground);
+  // Anywhere else, the logo has the studio's own colors again.
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Blog' }).click();
+  await expect(page).toHaveURL(/\/blog$/);
   const ink = await page.locator('body').evaluate((body) => getComputedStyle(body).color);
   await expect(page.locator('.g2k-nav .g2k-logo__square')).toHaveCSS('fill', ink);
 });

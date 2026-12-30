@@ -44,7 +44,7 @@ export function Logo({ small = false }: { small?: boolean }) {
 export function LogoWords({ from = 'get' }: { from?: 'get' | '2' }) {
   return (
     <svg
-      viewBox={from === 'get' ? '14 16 634 136' : '218 16 430 136'}
+      viewBox={from === 'get' ? WORDS_BOX : '218 16 430 136'}
       className="g2k-logo-words"
       aria-hidden="true"
       focusable="false"
@@ -61,11 +61,35 @@ export function LogoWords({ from = 'get' }: { from?: 'get' | '2' }) {
   );
 }
 
-/** The square 2 by itself. The numeral is a hole, so it shows what is behind. */
-export function LogoSymbol() {
+const WORDS_BOX = '14 16 634 136';
+const WORDS_ID = 'g2k-logo-words';
+
+/**
+ * The same lettering for a page that shows it on several project colors: draw
+ * it once with `LogoWordsShape`, then use it anywhere inside `.g2k-ground`.
+ */
+export function LogoWordsShape() {
   return (
-    <svg viewBox="0 16 112 112" aria-hidden="true" focusable="false">
-      <path d={`${SQUARE}${TWO}`} fill="currentColor" fillRule="evenodd" />
+    <svg width="0" height="0" className="g2k-logo-shape" aria-hidden="true" focusable="false">
+      <symbol id={WORDS_ID} viewBox={WORDS_BOX}>
+        <g transform="translate(18 115)" fill="currentColor">
+          <path d={GET} />
+          <g transform="translate(199.24 -111.02) scale(0.91)">
+            <path d={SQUARE} />
+            <path d={TWO} className="g2k-logo-shape__two" />
+          </g>
+          <path d={KNOW} />
+        </g>
+      </symbol>
+    </svg>
+  );
+}
+
+export function LogoWordsOnGround() {
+  return (
+    // The same size as WORDS_BOX. The shape brings its own corner.
+    <svg viewBox="0 0 634 136" className="g2k-logo-words" aria-hidden="true" focusable="false">
+      <use href={`#${WORDS_ID}`} />
     </svg>
   );
 }

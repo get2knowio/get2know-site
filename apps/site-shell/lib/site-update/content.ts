@@ -115,6 +115,16 @@ export function repositoriesOf(project: Pick<Project, 'repository' | 'links'>): 
   return [...found];
 }
 
+/**
+ * The addresses of projects that have been public and aren't any more (spec
+ * 018, FR-027). One that was never announced isn't among them.
+ */
+export async function readWithdrawnProjects(payload: Payload): Promise<string[]> {
+  // The main rows: a newer draft may already have another address.
+  const { docs } = await payload.find({ collection: 'projects', depth: 0, pagination: false });
+  return docs.flatMap(({ _status, announcedAt, slug }) => (_status !== 'published' && announcedAt && slug ? [slug] : []));
+}
+
 /** What the check needs to know. Drafts are read as they stand now. */
 export async function readSiteContent(payload: Payload, mediaDir: string): Promise<SiteContent> {
   const published: PublishedPage[] = [];

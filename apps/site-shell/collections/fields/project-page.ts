@@ -38,6 +38,12 @@ const homepageText =
     return needed === true ? text(value, options) : needed;
   };
 
+/** An archived project is only in the archive, so it can't have a homepage tab too (spec 018, FR-031). */
+const archivedLeavesHomepage: SelectFieldSingleValidation = (value, options) =>
+  value === 'archived' && (options.data as { onHomepage?: boolean | null }).onHomepage
+    ? 'An archived project can’t be on the homepage. Untick "Show on the homepage", or pick another status.'
+    : select(value, options);
+
 /** Sidebar: how the project is filed, and whether it is on the homepage. */
 export const projectFilingFields: Field[] = [
   {
@@ -45,7 +51,7 @@ export const projectFilingFields: Field[] = [
     type: 'select',
     options: Object.entries(PROJECT_FAMILIES).map(([value, label]) => ({ label, value })),
     validate: homepageSelect('Pick a family. A homepage project needs one.'),
-    admin: { position: 'sidebar', description: 'The group it is listed under on the new Projects page.' },
+    admin: { position: 'sidebar', description: 'The group it is listed under on the new Projects page. Without one, it is under "More projects".' },
   },
   {
     // Named `lifecycle`, not another `status`: `status` still drives the current
@@ -60,7 +66,12 @@ export const projectFilingFields: Field[] = [
       { label: 'Deprecated', value: 'deprecated' },
       { label: 'Archived', value: 'archived' },
     ],
-    admin: { position: 'sidebar', description: 'The badge on the new project page and cards.' },
+    validate: archivedLeavesHomepage,
+    admin: {
+      position: 'sidebar',
+      description:
+        'The badge on the new project page and cards. An archived project moves to the archive at the end of the new Projects page.',
+    },
   },
   {
     name: 'onHomepage',
@@ -313,7 +324,7 @@ export const projectPageFields: Field[] = [
           width: '50%',
           placeholder: 'owner/name',
           description:
-            'A public repository. The new project page will read its latest release and license from GitHub, so neither is typed here.',
+            'A public repository. Each site update reads its latest release and license from GitHub for the new project page, so neither is typed here.',
         },
       },
       {
