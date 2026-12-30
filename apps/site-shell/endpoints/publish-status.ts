@@ -3,9 +3,14 @@ import type { Endpoint } from 'payload';
 import { getPublishStatus, getSiteReport, requestSiteUpdate } from '../collections/hooks/publish';
 import { summarizePublishStatus, type PublishStatusReport } from '../lib/build/publish-status';
 import type { SiteReport } from '../lib/site-update/state';
+import { updatesAreOff } from '../lib/site-update/switch';
 
 /** What the dashboard reads: the runner's state, and how the site compares with the CMS. */
-export type PublishStatusResponse = PublishStatusReport & { site: SiteReport };
+export type PublishStatusResponse = PublishStatusReport & {
+  site: SiteReport;
+  /** Nothing here reaches the live site (../lib/site-update/switch.ts). */
+  updatesOff: boolean;
+};
 
 /**
  * GET /api/publish-status (#63) — is the publish pipeline healthy, and does the
@@ -29,7 +34,7 @@ export const publishStatusEndpoint: Endpoint = {
     }
 
     const report = summarizePublishStatus(getPublishStatus(), Date.now());
-    const body: PublishStatusResponse = { ...report, site: await getSiteReport(req.payload) };
+    const body: PublishStatusResponse = { ...report, site: await getSiteReport(req.payload), updatesOff: updatesAreOff() };
     return Response.json(body, { status: report.stalled ? 503 : 200 });
   },
 };
@@ -42,7 +47,9 @@ export const updateSiteEndpoint: Endpoint = {
     if (!req.user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    requestSiteUpdate(req.payload, 'asked for on the dashboard');
+    if (!requestSiteUpdate(req.payload, 'asked for on the dashboard')) {
+      return Response.json({ error: 'Updates to the live site are switched off.' }, { status: 409 });
+    }
     return Response.json({ requested: true }, { status: 202 });
   },
 };

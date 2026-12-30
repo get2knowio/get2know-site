@@ -2,6 +2,7 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+import { revalidatePath } from 'next/cache';
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
@@ -35,6 +36,7 @@ import {
   type SiteState,
 } from '../../lib/site-update/state';
 import { createStateWriter, loadState } from '../../lib/site-update/store';
+import { updatesAreOff } from '../../lib/site-update/switch';
 
 const filename = fileURLToPath(import.meta.url);
 const appRoot = path.resolve(path.dirname(filename), '..', '..');
@@ -134,8 +136,17 @@ function createUpdater(): SiteUpdater {
 const store = globalThis as unknown as Record<symbol, SiteUpdater | undefined>;
 const updater: SiteUpdater = (store[UPDATER] ??= createUpdater());
 
-/** Bulk imports publish many entries at once, and must not build the site for each. */
-const isDisabled = (): boolean => process.env.DISABLE_PUBLISH_PIPELINE === '1';
+/**
+ * This server shows the site too, and keeps each post and project page it has
+ * made. Without this it would go on showing the version from before the change.
+ */
+function refreshOwnPages(): void {
+  try {
+    revalidatePath('/', 'layout');
+  } catch {
+    // A script changed the entry, so there is no server to refresh.
+  }
+}
 
 /** Current pipeline state, for the /api/publish-status endpoint (#63). */
 export const getPublishStatus = (): PublishStatus => updater.pipeline.status();
@@ -146,15 +157,17 @@ export async function getSiteReport(payload: Payload): Promise<SiteReport> {
   return describeSite(state, published);
 }
 
-/** Ask for an update now: the dashboard's "Try again". */
-export function requestSiteUpdate(payload: Payload, reason: string): void {
+/** Ask for an update now: the dashboard's "Try again". False if updates are switched off. */
+export function requestSiteUpdate(payload: Payload, reason: string): boolean {
+  if (updatesAreOff()) return false;
   updater.payload = payload;
   updater.pipeline.request(reason);
+  return true;
 }
 
 /** Pick up an update that a restart cut off (FR-015). Runs once, when the server starts. */
 export async function resumeSiteUpdate(payload: Payload): Promise<void> {
-  if (isDisabled() || updater.resumed) return;
+  if (updatesAreOff() || updater.resumed) return;
   updater.resumed = true;
   updater.payload = payload;
   if (updater.pipeline.status().state === 'idle' && isOwed(await loadState(payload))) {
@@ -217,7 +230,8 @@ export const wasPublic = (req: PayloadRequest, collection: string, id: number | 
  * is never asked to reach the CMS (FR-014 of spec 012).
  */
 export const onPublish: CollectionAfterChangeHook = async ({ doc, collection, req }) => {
-  if (isDisabled()) return doc as Record<string, unknown>;
+  refreshOwnPages();
+  if (updatesAreOff()) return doc as Record<string, unknown>;
 
   const { id, slug, promoteSocial } = doc as {
     id: number | string;
@@ -244,7 +258,8 @@ export const onPublish: CollectionAfterChangeHook = async ({ doc, collection, re
 
 /** Deleting something public takes it off the site too (FR-012). */
 export const onDelete: CollectionAfterDeleteHook = async ({ doc, id, collection, req }) => {
-  if (isDisabled()) return;
+  refreshOwnPages();
+  if (updatesAreOff()) return;
   updater.payload = req.payload;
   if (collection.slug === 'posts') await note((state) => dontShare(state, String(id)));
   if (isPublished(doc)) updater.pipeline.request(`${collection.slug}/${String(id)} deleted`);
@@ -260,7 +275,8 @@ export const rememberPublicGlobal: GlobalBeforeChangeHook = async ({ data, globa
 };
 
 export const onPublishGlobal: GlobalAfterChangeHook = async ({ doc, global, req }) => {
-  if (isDisabled()) return doc as Record<string, unknown>;
+  refreshOwnPages();
+  if (updatesAreOff()) return doc as Record<string, unknown>;
   updater.payload = req.payload;
   if (isPublished(doc)) updater.pipeline.request(`${global.slug} published`);
   else if (wasPublic(req, 'globals', global.slug) && !(await globalIsPublic(req, global.slug))) {

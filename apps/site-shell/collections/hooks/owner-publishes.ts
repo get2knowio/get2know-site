@@ -6,6 +6,8 @@ import {
   type PayloadRequest,
 } from 'payload';
 
+import { updatesAreOff } from '../../lib/site-update/switch';
+
 import { hasPublicCopy, wasPublic } from './publish';
 
 /**
@@ -64,7 +66,13 @@ export const assistantsSaveDrafts: CollectionBeforeOperationHook = async ({ args
   return { ...args, data: { ...changes, _status: 'draft' }, draft: true };
 };
 
-/** The last word, whatever route a change took: no key ever publishes. */
+/**
+ * The last word, whatever route a change took: no key ever publishes.
+ *
+ * While updates to the live site are off, publishing announces nothing, so no
+ * date is set and the name stays protected. The first save or take-down after
+ * they are turned on sets it.
+ */
 export const keepAnnouncedDate: CollectionBeforeChangeHook = async ({
   collection,
   data,
@@ -74,11 +82,12 @@ export const keepAnnouncedDate: CollectionBeforeChangeHook = async ({
 }) => {
   const project = data as ProjectData & { announcedAt?: string | null };
   const isPublishing = project._status === 'published';
+  const now = updatesAreOff() ? null : new Date().toISOString();
   if (isPublishing && isAssistant(req)) refuse('publish a project');
 
   if (operation === 'create') {
     // A copy of an announced project hasn't been announced itself.
-    return { ...data, announcedAt: isPublishing ? new Date().toISOString() : null };
+    return { ...data, announcedAt: isPublishing ? now : null };
   }
 
   const id = (originalDoc as { id?: number | string } | undefined)?.id;
@@ -91,9 +100,9 @@ export const keepAnnouncedDate: CollectionBeforeChangeHook = async ({
       req,
       where: { id: { equals: id } },
     });
-    return { ...data, announcedAt: row?.announcedAt ?? new Date().toISOString() };
+    return { ...data, announcedAt: row?.announcedAt ?? now };
   }
-  return isPublishing ? { ...data, announcedAt: new Date().toISOString() } : data;
+  return isPublishing ? { ...data, announcedAt: now } : data;
 };
 
 export const ownerDeletes: CollectionBeforeDeleteHook = ({ req }) => {

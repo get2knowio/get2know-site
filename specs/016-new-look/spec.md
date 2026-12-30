@@ -25,6 +25,10 @@ This spec lives in a public repository. Its examples use invented project names 
 - Q: Where does GitHub lead? (was O-4) → A: To the `get2knowio` organization, which lists every public repository there. (FR-010, FR-013)
 - Q: Where is the theme changed? → A: With a button at the end of the menu bar. (FR-008, FR-012)
 
+### Session 2026-12-30
+
+- Q: Where can the owner try the new design with drafts before launch? → A: In the CMS itself, released from the redesign branch, with updates to the live site switched off. (FR-003)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Every page in the new look (Priority: P1)
@@ -126,7 +130,7 @@ As the site owner, I keep publishing and releasing the CMS while the redesign is
 
 - **FR-001**: Specs 016 to 019 MUST be merged into a branch named `redesign`, not into `main`, until launch. Changes to `main` MUST be brought into it at least once per spec.
 - **FR-002**: Every pull request into the redesign branch MUST pass the same automatic checks as one into `main`. A site built from it MUST go through the check for unannounced projects (spec 014).
-- **FR-003**: A CMS release MUST NOT be made from the redesign branch before launch, except for the temporary CMS copy in spec 015.
+- **FR-003**: A CMS release made from the redesign branch before launch MUST have updates to the live site switched off, in the image itself. While they are off, publishing, unpublishing, deleting, the dashboard's button, a restart and the deploy script MUST all send nothing, and the dashboard MUST say so. Launch (spec 020) turns them on. *(Changed on 2026-12-30. It first allowed no such release, except for a temporary copy.)*
 
 **Colors and type**
 

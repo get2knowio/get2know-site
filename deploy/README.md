@@ -92,6 +92,14 @@ exist.
 
 ## 4. Publish flow
 
+> **Off until the redesign is launched.** An image made from the `redesign`
+> branch has `DISABLE_PUBLISH_PIPELINE=1` (`deploy/Dockerfile`), so that the new
+> design can be tried with real content. Publishing then shows on this server
+> only: no build runs, nothing is sent to AWS or shared, and `deploy-static`
+> refuses to run. The dashboard says so. A project published meanwhile doesn't
+> count as announced. Everything published by launch goes live with the first
+> update after the switch is taken out.
+
 On publish the app runs, in order:
 
 ```bash

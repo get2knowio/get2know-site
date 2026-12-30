@@ -49,6 +49,7 @@ import {
 import { waitUntilLive } from '@/lib/build/amplify-job';
 import { deleteBatches, staleKeys } from '@/lib/build/s3-mirror';
 import { EXIT_LIVE_WITH_WARNING, readReport } from '@/lib/site-update/report';
+import { updatesAreOff } from '@/lib/site-update/switch';
 
 const filename = fileURLToPath(import.meta.url);
 const appRoot = path.resolve(path.dirname(filename), '..');
@@ -94,6 +95,12 @@ function required(name: string): string {
     process.exit(1);
   }
   return value;
+}
+
+// Nothing else talks to AWS, so this holds even when it is run by hand.
+if (updatesAreOff()) {
+  console.error('[deploy] updates to the live site are switched off (DISABLE_PUBLISH_PIPELINE=1), so nothing is sent.');
+  process.exit(1);
 }
 
 const bucket = required('DEPLOY_S3_BUCKET');
