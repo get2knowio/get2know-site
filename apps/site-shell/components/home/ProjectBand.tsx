@@ -1,16 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
 
+import { ArrowLink } from '@/components/ui/ArrowLink';
 import { CodeBlock } from '@/components/ui/CodeBlock';
-import { ExternalMark } from '@/components/ui/ExternalMark';
 import { LogoWords } from '@/components/ui/Logo';
 import { groundStyle } from '@/lib/design/project-palette';
 import { spokenHeading, type BandHeading, type BandTab } from '@/lib/home/band';
 import { WHATS_NEXT_TAB } from '@/lib/home/whats-next';
-import { leavesSite } from '@/lib/links';
 
 import { useBandMotion, useMotionWish } from './useBandMotion';
 
@@ -41,36 +39,12 @@ function HeadingWords({ heading, letters, isSizer = false }: { heading: BandHead
   );
 }
 
-function TabLink({ link }: { link: NonNullable<BandTab['link']> }) {
-  const inside = link.logo ? (
-    // eslint-disable-next-line @next/next/no-img-element -- a static site can't resize images on request
-    <img src={link.logo.src} alt={link.logo.alt} width={link.logo.width} height={link.logo.height} />
-  ) : (
-    link.label
-  );
-  // The feed isn't a page, so it isn't fetched ahead like one.
-  if (leavesSite(link.href) || !/^\/(?!.*\.\w+$)/.test(link.href)) {
-    return (
-      <a className="site-band__link" href={link.href} rel="noopener">
-        {inside}
-        {leavesSite(link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" strokeWidth={1.5} />}
-      </a>
-    );
-  }
-  return (
-    <Link className="site-band__link" href={link.href}>
-      {inside}
-      <ArrowRight aria-hidden="true" strokeWidth={1.5} />
-    </Link>
-  );
-}
-
 function PanelContent({ tab, isFirst }: { tab: BandTab; isFirst: boolean }) {
   return (
     <>
       <div className="site-band__copy">
         {tab.line ? <p className="site-band__line">{tab.line}</p> : null}
-        {tab.link ? <TabLink link={tab.link} /> : null}
+        {tab.link ? <ArrowLink link={tab.link} className="site-band__link" /> : null}
       </div>
       {tab.picture?.kind === 'screenshot' ? (
         <div className="site-band__shot">

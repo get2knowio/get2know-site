@@ -26,7 +26,7 @@ const live = (entries: LiveEntry[], state = EMPTY_STATE) =>
     outcome: 'live',
     step: 'deploy-static',
     at: 't2',
-    report: { entries, findings: [] },
+    report: { entries, findings: [], withdrawn: [], unread: [] },
   });
 
 describe('the record of the live site', () => {
@@ -56,10 +56,12 @@ describe('the record of the live site', () => {
       outcome: 'stopped',
       step: 'build:static',
       at: 't4',
-      report: { entries: [], findings: [finding] },
+      report: { entries: [], findings: [finding], withdrawn: [], unread: [{ id: '9', title: 'Tidepool' }] },
     });
     expect(stopped.live).toEqual([entry('1')]);
     expect(stopped.lastRun?.findings).toEqual([finding]);
+    // The pages it is about never reached the site.
+    expect(stopped.lastRun?.unread).toEqual([]);
 
     const report = describeSite(stopped, []);
     expect(report.standing).toBe('stopped');

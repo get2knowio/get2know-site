@@ -4,29 +4,12 @@
  * era), so pages change only their data source — not their markup. This keeps
  * the static render identical (US2 parity gate) while sourcing from the CMS.
  */
-import type { Post, Project } from '@/payload-types';
+import type { Post } from '@/payload-types';
 import type { BlogIndexEntry, ProcessedImage } from '@/lib/mdx/types';
-import type {
-  ProcessedImage as ProjectImage,
-  ProjectCardModel,
-  ProjectDetailModel,
-  ProjectLink,
-} from '@/lib/projects/types';
+import { formatDate } from '@/lib/format-date';
 
 import { resolveMedia } from './media';
 import { getPostBySlug, getPublishedPosts } from './posts';
-import { getProjectBySlug, getPublishedProjects } from './projects';
-
-/** Format an ISO date the same way the MDX loader did (UTC, "May 2, 2020"). */
-export function formatDate(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 
 /** Convert a Payload media relationship to the frontend `ProcessedImage` shape. */
 export function toProcessedImage(ref: unknown): ProcessedImage | null {
@@ -94,65 +77,4 @@ export async function getCmsPostPage(
     heroImage: toProcessedImage(post.hero?.image),
     body: post.body,
   };
-}
-
-/** Project cards from the CMS (published, ordered), matching the loader shape. */
-export async function getCmsProjectCards(
-  opts: { tier?: 'core' | 'side-quest'; maxTags?: number } = {},
-): Promise<ProjectCardModel[]> {
-  const { tier, maxTags = 3 } = opts;
-  const projects = await getPublishedProjects();
-  const filtered = tier ? projects.filter((p) => (p.tier ?? 'core') === tier) : projects;
-  return filtered.map((project) => ({
-    slug: project.slug,
-    name: project.name,
-    summary: project.summary,
-    tags: (project.tags ?? []).map((t) => t.tag).slice(0, maxTags),
-    href: `/projects/${project.slug}`,
-  }));
-}
-
-/** Full project detail view model + Lexical `details` for the detail route. */
-export interface CmsProjectDetail {
-  model: ProjectDetailModel;
-  details: Project['details'];
-}
-
-export async function getCmsProjectDetail(
-  slug: string,
-  draft = false,
-): Promise<CmsProjectDetail | null> {
-  const project = await getProjectBySlug(slug, draft);
-  if (!project) return null;
-
-  const links: ProjectLink[] = (project.links ?? []).map((l) => ({
-    label: l.label,
-    url: l.url,
-    type: l.type ?? 'secondary',
-  }));
-  const resolved = toProcessedImage(project.hero?.image);
-  let image: ProjectImage | undefined;
-  if (resolved) {
-    image = { src: resolved.src, width: resolved.width, height: resolved.height, alt: resolved.alt };
-    if (resolved.blurDataURL) image.blurDataURL = resolved.blurDataURL;
-    if (resolved.srcSet) image.srcSet = resolved.srcSet;
-  }
-
-  const model: ProjectDetailModel = {
-    slug: project.slug,
-    name: project.name,
-    summary: project.summary,
-    details: '', // rendered from Lexical via <RichText>, not this field
-    tags: (project.tags ?? []).map((t) => t.tag),
-    links,
-    primaryLink: links.find((l) => l.type === 'primary') ?? null,
-    secondaryLinks: links.filter((l) => l.type !== 'primary'),
-    hasImage: Boolean(image),
-  };
-  if (project.status) model.status = project.status;
-  if (project.tier) model.tier = project.tier;
-  if (typeof project.order === 'number') model.order = project.order;
-  if (image) model.image = image;
-
-  return { model, details: project.details };
 }

@@ -1,5 +1,5 @@
-import { publicLogo, publicScreenshot } from '@/lib/cms/public-artwork';
-import { artworkForBand, homepageProjects, projectTab, spokenHeading, whatsNextTab } from '@/lib/home/band';
+import { artworkOf, publicLogo, publicScreenshot } from '@/lib/cms/public-artwork';
+import { homepageProjects, projectTab, spokenHeading, whatsNextTab } from '@/lib/home/band';
 import type { Artwork, Project } from '@/payload-types';
 
 const artwork = (id: number, kind: 'logo' | 'screenshot', filename: string, width = 1600): Artwork =>
@@ -63,7 +63,7 @@ describe('the homepage band (spec 017)', () => {
   });
 });
 
-describe('artwork on the homepage (spec 017, FR-015)', () => {
+describe('artwork on the site (spec 017, FR-015; spec 018, FR-035)', () => {
   it('makes a phone and a desktop size, never larger than the original', () => {
     const shot = publicScreenshot(artwork(1, 'screenshot', 'lantern home (1).png'), true);
     expect(shot?.copies.map(({ to, width }) => [to, width])).toEqual([
@@ -81,13 +81,12 @@ describe('artwork on the homepage (spec 017, FR-015)', () => {
     );
   });
 
-  it('takes only what the shown pictures of homepage projects need', () => {
+  it('takes only the logos and the pictures that are shown', () => {
     const picture = { kind: 'screenshot', screenshot: artwork(1, 'screenshot', 'shown.png') } as const;
-    const files = artworkForBand([
+    const files = artworkOf([
       { ...lantern, logo: artwork(2, 'logo', 'lantern.svg'), picture },
       { ...lantern, picture: { ...picture, kind: 'terminal', screenshot: artwork(3, 'screenshot', 'kept-back.png') } },
-      { ...lantern, onHomepage: false, logo: artwork(4, 'logo', 'not-on-homepage.svg') },
-    ]).map(({ from }) => from);
-    expect(new Set(files)).toEqual(new Set(['lantern.svg', 'shown.png']));
+    ]).map(({ to }) => to);
+    expect(files).toEqual(['lantern.svg', '720/shown.png.webp', '1440/shown.png.webp', 'share/shown.png.jpg']);
   });
 });

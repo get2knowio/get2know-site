@@ -5,7 +5,7 @@
  * update nor the record of what is live. Everything here is pure; store.ts
  * reads and writes it.
  */
-import type { BuildReport, Finding, LiveEntry } from './types';
+import type { BuildReport, Finding, LiveEntry, UnreadRepository } from './types';
 
 export type RunOutcome = 'live' | 'stopped' | 'failed';
 
@@ -17,6 +17,8 @@ export interface LastRun {
   startedAt: string;
   finishedAt: string;
   findings: Finding[];
+  /** Not in what older versions stored. */
+  unread?: UnreadRepository[];
 }
 
 export interface SiteState {
@@ -75,6 +77,7 @@ export function finished(
       startedAt: state.runningSince ?? at,
       finishedAt: at,
       findings: outcome === 'stopped' ? (report?.findings ?? []) : [],
+      unread: outcome === 'live' ? (report?.unread ?? []) : [],
     },
   };
   return outcome === 'live' ? { ...next, lastLiveAt: at, live: report?.entries ?? next.live } : next;

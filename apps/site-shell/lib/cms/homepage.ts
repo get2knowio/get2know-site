@@ -1,10 +1,10 @@
 import type { Post } from '@/payload-types';
+import { formatDate } from '@/lib/format-date';
 import { homepageProjects, projectTab, whatsNextTab, type BandTab } from '@/lib/home/band';
 
 import { getCms } from './payload';
 import { getPublishedPosts } from './posts';
 import { getPublishedProjects } from './projects';
-import { formatDate } from './view-models';
 
 export interface HomePost {
   slug: string;
@@ -38,17 +38,19 @@ export const toHomePost = (post: Post): HomePost => ({
     .slice(0, PROJECTS_PER_POST),
 });
 
+/** What's next as published, or its starting words. */
+export async function getWhatsNext(): Promise<BandTab> {
+  const cms = await getCms();
+  const next = await cms.findGlobal({ slug: 'whats-next', depth: 0 });
+  return next._status === 'published' ? whatsNextTab(next) : whatsNextTab();
+}
+
 /** The published homepage. */
 export async function getHomepage(): Promise<Homepage> {
-  const cms = await getCms();
   const projects = await getPublishedProjects();
   const chosen = homepageProjects(projects);
-  const next = await cms.findGlobal({ slug: 'whats-next', depth: 0 });
   return {
-    tabs: [
-      ...chosen.map((project) => projectTab(project)),
-      next._status === 'published' ? whatsNextTab(next) : whatsNextTab(),
-    ],
+    tabs: [...chosen.map((project) => projectTab(project)), await getWhatsNext()],
     posts: (await getPublishedPosts()).slice(0, POSTS).map(toHomePost),
     hasMoreProjects: projects.length > chosen.length,
   };

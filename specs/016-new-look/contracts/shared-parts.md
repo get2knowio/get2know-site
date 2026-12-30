@@ -10,7 +10,7 @@ What specs 017 to 019 can rely on. Each part is in `apps/site-shell/components/u
 | Button and link | `ButtonLink` | Primary, secondary, quiet. A link that leaves the site opens a new tab, has the arrow, and says so |
 | Outgoing arrow | `ExternalMark` | For links that aren't buttons. `leavesSite()` in `lib/links.ts` decides |
 | Status badge | `LifecycleBadge` | Five words, each with its own shape. Nothing at all when there is no status |
-| Card | `Card` | One link. Picture, line above the title, title, text, tags |
+| Large link with an arrow | `ArrowLink` | Added by spec 017 in the band, shared since spec 018 |
 | Picture | `CoverImage` | The CMS's sizes and its blurred stand-in |
 | Breadcrumb | `Breadcrumb` | The last item is the page itself, and is marked |
 | Code and terminal | `CodeBlock` | Dark in both themes. Keeps every space, and scrolls inside itself |

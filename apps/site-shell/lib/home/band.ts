@@ -4,7 +4,8 @@
  * on, and the last one is always What's next.
  */
 import { groundOf, STUDIO_GROUND, type Ground } from '@/lib/design/project-palette';
-import { publicLogo, publicScreenshot, type ArtworkCopy, type ArtworkImage } from '@/lib/cms/public-artwork';
+import { publicLogo, publicScreenshot, type ArtworkImage } from '@/lib/cms/public-artwork';
+import { byOrder } from '@/lib/projects/entry';
 import { PROJECT_FAMILIES } from '@/lib/projects/families';
 import type { Project, WhatsNext } from '@/payload-types';
 
@@ -42,29 +43,20 @@ export const spokenHeading = ({ hasMark, lead, words }: BandHeading): string =>
 
 /** The projects with a tab, in the CMS's order. Those without a number come last. */
 export const homepageProjects = <T extends Pick<Project, 'name' | 'onHomepage' | 'order'>>(projects: readonly T[]): T[] =>
-  projects
-    .filter((project) => project.onHomepage)
-    // Without a number, both are Infinity, and `||` goes on from NaN to the name.
-    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name, 'en'));
+  projects.filter((project) => project.onHomepage).sort(byOrder);
 
 const logoOf = (project: Project) => publicLogo(project.logo, project.name);
 
 const screenshotOf = (project: Project) =>
   project.picture?.kind === 'screenshot' ? publicScreenshot(project.picture.screenshot) : null;
 
-function pictureOf(project: Project): BandPicture | null {
+/** The main picture of a project's tab, and of the band on its own page. */
+export function pictureOf(project: Project): BandPicture | null {
   const screenshot = screenshotOf(project);
   if (screenshot) return { kind: 'screenshot', image: screenshot.image };
   const code = project.picture?.kind === 'terminal' ? project.picture.terminal?.replace(/\s+$/, '') : '';
   return code ? { kind: 'terminal', code } : null;
 }
-
-/** The files the band needs beside the page: these projects' artwork and no other. */
-export const artworkForBand = (projects: readonly Project[]): ArtworkCopy[] =>
-  homepageProjects(projects).flatMap((project) => [
-    ...(logoOf(project)?.copies ?? []),
-    ...(screenshotOf(project)?.copies ?? []),
-  ]);
 
 export function projectTab(project: Project, isDraft = false): BandTab {
   return {

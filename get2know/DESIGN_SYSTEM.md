@@ -37,6 +37,10 @@ All paths are under `apps/site-shell/`.
 - **Links that leave the site** use `ButtonLink` or `ExternalMark`, which add the arrow and tell a
   screen reader.
 - **A project's status badge** comes from `lifecycle` and nothing else. With none, there is no badge.
+  On a project's color it is an outline.
+- **A whole card or row that can be pressed** has one link, on its name, with the class `site-stretch`.
+- **The "get2know" lettering on several colors in one page** is drawn once with `LogoWordsShape` and used
+  with `LogoWordsOnGround`. A single heading uses `LogoWords`.
 
 ## Names
 

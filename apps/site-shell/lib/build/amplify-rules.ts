@@ -70,14 +70,30 @@ export function trailingSlashRules(keys: string[]): CustomRule[] {
 }
 
 /**
+ * A temporary forward to the Projects page for each project that was public and
+ * has been taken down (spec 018, FR-027), with and without a slash at the end.
+ * An address with a page of its own never forwards.
+ */
+export function withdrawnRules(slugs: readonly string[], keys: string[]): CustomRule[] {
+  const routes = new Set(exportedRoutes(keys));
+  return [...new Set(slugs)]
+    .map((slug) => `/projects/${slug}`)
+    .filter((route) => !routes.has(route))
+    .sort()
+    .flatMap((route) => [route, `${route}/`].map((source) => ({ source, target: '/projects', status: '302' })));
+}
+
+/**
  * Expand the committed template into the rule set to push. Documentation-only
  * entries (a `_comment` and nothing else) are dropped; the `_generated` slot
  * becomes the per-page trailing-slash rules, in place, so ordering relative to
- * the asset passthrough and the catch-all is whatever the file says.
+ * the asset passthrough and the catch-all is whatever the file says. The
+ * `withdrawn-projects` slot becomes the forwards, in the same way.
  */
 export function expandCustomRules(
   template: RuleTemplateEntry[],
   exportKeys: string[],
+  withdrawn: readonly string[] = [],
 ): CustomRule[] {
   const rules: CustomRule[] = [];
   let slotSeen = false;
@@ -86,6 +102,10 @@ export function expandCustomRules(
     if (entry._generated === 'trailing-slash') {
       slotSeen = true;
       rules.push(...trailingSlashRules(exportKeys));
+      continue;
+    }
+    if (entry._generated === 'withdrawn-projects') {
+      rules.push(...withdrawnRules(withdrawn, exportKeys));
       continue;
     }
     if (typeof entry.source === 'string' && typeof entry.target === 'string') {
